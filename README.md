@@ -68,16 +68,18 @@ El sistema fue diseñado bajo una arquitectura cliente-servidor orientada a oper
 - Node.js 20+ y `pnpm` (no usar `npm`).
 - Java 21 LTS (opcional si se ejecuta con Docker).
 
-### 1. Iniciar la Base de Datos y Backend con Docker
+### 1. Iniciar el Stack Completo con Docker (DB + Backend + Frontend)
 ```bash
-# Levantar PostgreSQL 16 y el contenedor de Spring Boot
+# Levantar PostgreSQL 16, Spring Boot 3 y Nginx Frontend en contenedores
 docker compose -f compose.local.yml up -d --build
 ```
-- **Backend y SPA de Producción:** [http://localhost:8080/](http://localhost:8080/)
+- **Frontend SPA (Nginx en Docker):** [http://localhost:5173/](http://localhost:5173/) (con proxy inverso automático a `/api` y `/ws`).
+- **Backend Spring Boot 3:** [http://localhost:8080/](http://localhost:8080/)
 - **Documentación Swagger / OpenAPI:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
-- **PostgreSQL:** `localhost:5433` (Usuario: `kds_user`, Password: `kds_secret_pass`, BD: `kds_db`).
+- **PostgreSQL 16:** `localhost:5433` (Usuario: `kds_user`, Password: `kds_secret_pass`, BD: `kds_db`).
 
-### 2. Iniciar el Frontend en Modo Desarrollo (Hot-Reload)
+### 2. Iniciar el Frontend en Modo Desarrollo Local (Opcional con Hot-Reload)
+Si deseas modificar el código del frontend con HMR inmediato en lugar de ejecutar la imagen Nginx:
 ```bash
 cd frontend
 pnpm install
