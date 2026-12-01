@@ -58,6 +58,10 @@ public class DetallePedido {
     @Column(name = "hora_disparo")
     private LocalDateTime horaDisparo;
 
+    // HU022 Esc. 3: instante en que el motor registró la transición a "Disparar ahora" (una sola vez por ítem)
+    @Column(name = "disparado_en")
+    private LocalDateTime disparadoEn;
+
     // HU033: último cambio de cocina que se puede deshacer (estado al que vuelve y cuándo ocurrió); se vacían al
     // deshacer o despachar, así solo se revierte el último cambio
     @Enumerated(EnumType.STRING)
@@ -110,6 +114,9 @@ public class DetallePedido {
 
     public EstadoItem getEstadoItem() { return estadoItem; }
     public void setEstadoItem(EstadoItem estadoItem) { this.estadoItem = estadoItem; }
+
+    public LocalDateTime getDisparadoEn() { return disparadoEn; }
+    public void setDisparadoEn(LocalDateTime disparadoEn) { this.disparadoEn = disparadoEn; }
 
     public LocalDateTime getHoraDisparo() { return horaDisparo; }
     public void setHoraDisparo(LocalDateTime horaDisparo) { this.horaDisparo = horaDisparo; }

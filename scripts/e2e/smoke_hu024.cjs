@@ -1,7 +1,9 @@
 // Smoke E2E HU024: hora de disparo de cada ítem para que todos terminen a la vez (API real)
 // Cubre: platos de distinto tiempo (el rápido espera), plato único, mismos tiempos, la cantidad no multiplica el
-// tiempo, el ítem en espera exige confirmar el inicio anticipado y el aviso trae la hora como instante absoluto.
-const { http, login, vaciarCola, despacharItems } = require('./lib.cjs');
+// tiempo, el ítem en espera exige confirmar el inicio anticipado, el aviso trae la hora como instante absoluto y, al
+// llegar la hora de disparo, el motor registra la transición a "Disparar ahora" con el Sistema como responsable (HU022 Esc. 3).
+const { execFileSync } = require('child_process');
+const { sleep, http, login, vaciarCola, despacharItems } = require('./lib.cjs');
 
 (async () => {
   const results = [];
@@ -70,6 +72,22 @@ const { http, login, vaciarCola, despacharItems } = require('./lib.cjs');
     // Historial: el ítem en espera nace En espera, con su motivo
     const hist = (await http('GET', `/items/${iRapido.id}/historial`, admin)).data;
     check('El historial registra el ítem como En espera desde su creación', hist[0]?.estadoDestino === 'EN_ESPERA', hist[0]?.estadoDestino);
+
+    // HU022 Esc. 3: la hora de disparo se adelanta en la base para no esperar 8 minutos; la tarea del motor corre cada 5 s
+    execFileSync('docker', ['exec', 'kds-postgres', 'psql', '-U', 'kds_user', '-d', 'kds_db', '-qtAc',
+      `UPDATE detalles_pedido SET hora_disparo = now() + interval '2 seconds' WHERE id = ${iRapido.id}`], { stdio: 'ignore' });
+    let disparo = null;
+    for (let i = 0; i < 40 && !disparo; i++) {
+      await sleep(500);
+      disparo = (await http('GET', `/items/${iRapido.id}/historial`, admin)).data.find((t) => t.estadoDestino === 'DISPARAR_AHORA');
+    }
+    check('HU022 Esc.3 al llegar la hora de disparo el motor registra la transición a "Disparar ahora"', !!disparo && disparo.estadoOrigen === 'EN_ESPERA', JSON.stringify(disparo ?? null));
+    check('HU022 Esc.3 el responsable de esa transición figura como "Sistema"', disparo?.responsable === 'Sistema' && disparo.rolResponsable == null, `${disparo?.responsable} / ${disparo?.rolResponsable}`);
+    await sleep(6500); // más de un ciclo de la tarea: no debe repetirse
+    const veces = (await http('GET', `/items/${iRapido.id}/historial`, admin)).data.filter((t) => t.estadoDestino === 'DISPARAR_AHORA').length;
+    check('HU022 Esc.3 la transición se registra una sola vez por ítem', veces === 1, `${veces} registro(s)`);
+    const enEspera = (await http('GET', `/estaciones/${iRapido.estacionId}/cola`, await login('login-pin', { username: 'cocinero1', pin: '5678', estacionId: iRapido.estacionId }))).data.find((i) => i.id === iRapido.id);
+    check('El ítem sigue En espera tras el registro (solo la hora de disparo llegó)', enEspera?.estado === 'EN_ESPERA', enEspera?.estado);
   } catch (e) {
     check('Ejecución sin excepciones', false, e.message);
   } finally {

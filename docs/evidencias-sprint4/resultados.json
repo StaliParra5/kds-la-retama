@@ -78,7 +78,7 @@
     "archivos": [
       "09-hu050-esc1-alta-exitosa.png"
     ],
-    "detalle": "{\"codigo\":\"PEDIDOSYA_030945\",\"activo\":true,\"sla\":25,\"umbral\":75,\"color\":\"#4d7c0f\"}"
+    "detalle": "{\"codigo\":\"PEDIDOSYA_741292\",\"activo\":true,\"sla\":25,\"umbral\":75,\"color\":\"#4d7c0f\"}"
   },
   {
     "seccion": "HU050",
@@ -105,7 +105,7 @@
     "archivos": [
       "12-hu050-comandero-destinos.png"
     ],
-    "detalle": "destinos: SALON, PARA_LLEVAR, DELIVERY, PEDIDOSYA_030945"
+    "detalle": "destinos: SALON, PARA_LLEVAR, DELIVERY, PEDIDOSYA_741292"
   },
   {
     "seccion": "HU050",
@@ -123,7 +123,7 @@
     "archivos": [
       "20-hu024-esc1-estacion-del-plato-rapido-en-espera.png"
     ],
-    "detalle": "Disparo a las 13:42 · en 07:59 · estado EN_ESPERA"
+    "detalle": "Disparo a las 13:53 · en 07:59 · estado EN_ESPERA"
   },
   {
     "seccion": "HU024",
@@ -142,7 +142,7 @@
       "22a-hu024-esc5-cuenta-regresiva-t0.png",
       "22b-hu024-esc5-cuenta-regresiva-3s-despues.png"
     ],
-    "detalle": "Disparo a las 13:42 · en 07:56  →  Disparo a las 13:42 · en 07:53"
+    "detalle": "Disparo a las 13:53 · en 07:56  →  Disparo a las 13:53 · en 07:53"
   },
   {
     "seccion": "HU024",
@@ -151,7 +151,7 @@
     "archivos": [
       "23-hu024-esc4-cantidad-no-multiplica.png"
     ],
-    "detalle": "Disparo a las 13:42 · en 07:59 · +8 min con cantidad 3"
+    "detalle": "Disparo a las 13:54 · en 07:59 · +8 min con cantidad 3"
   },
   {
     "seccion": "HU024",
@@ -189,6 +189,15 @@
       "27b-hu024-disparar-ahora.png"
     ],
     "detalle": ""
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "HU022 Esc. 3 · el motor registra \"Disparar ahora\" con el Sistema como responsable, una sola vez",
+    "ok": true,
+    "archivos": [
+      "27c-hu022-esc3-historial-disparar-ahora-registrado-por-el-sistema.png"
+    ],
+    "detalle": "Sistema; 1 registro(s)"
   },
   {
     "seccion": "HU024",
@@ -241,7 +250,7 @@
     "archivos": [
       "33-hu026-esc2-pedido-completo-listo.png"
     ],
-    "detalle": "estado LISTO; listo a las 1:34:28 p. m."
+    "detalle": "estado LISTO; listo a las 1:46:26 p. m."
   },
   {
     "seccion": "HU026-027",
@@ -311,7 +320,7 @@
       "41-hu027-esc4-pedido-despachado-sale-del-pase.png",
       "42-hu027-esc2-logica-registro-despacho.png"
     ],
-    "detalle": "expedidor1 · 2026-12-01 13:34:43"
+    "detalle": "expedidor1 · 2026-12-01 13:46:40"
   },
   {
     "seccion": "HU028",
@@ -329,7 +338,7 @@
     "archivos": [
       "51-hu028-esc6-excel-despacho-por-canal.png"
     ],
-    "detalle": "3759 bytes; columnas: Canal | SLA (min) | Pedidos | Promedio de despacho (min) | Dentro del SLA | % dentro del SLA"
+    "detalle": "3758 bytes; columnas: Canal | SLA (min) | Pedidos | Promedio de despacho (min) | Dentro del SLA | % dentro del SLA"
   },
   {
     "seccion": "HU028",
@@ -472,7 +481,7 @@
     "archivos": [
       "74-hu035-excel-franjas.png"
     ],
-    "detalle": "4529 bytes"
+    "detalle": "4528 bytes"
   },
   {
     "seccion": "HU036",

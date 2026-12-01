@@ -313,6 +313,22 @@ const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.
     reg(S, 'Esc. 5 · al llegar la hora el ítem pasa a "Disparar ahora" sin recargar (hora adelantada en la base para no esperar 8 min)',
       !!(await pFrios.$('[data-disparar-ahora]')), [fantes, await foto(pFrios, '27b-hu024-disparar-ahora', { selector: `li[data-item="${iRapido.id}"]` })]);
 
+    // HU022 Esc. 3: el motor registra la transición a "Disparar ahora" a nombre del Sistema
+    let disparo = null;
+    for (let i = 0; i < 40 && !disparo; i++) {
+      disparo = (await http('GET', `/items/${iRapido.id}/historial`, A)).data.find((t) => t.estadoDestino === 'DISPARAR_AHORA');
+      if (!disparo) await sleep(500);
+    }
+    await sleep(6000); // más de un ciclo de la tarea: no debe repetirse
+    const historial = (await http('GET', `/items/${iRapido.id}/historial`, A)).data;
+    const registros = historial.filter((t) => t.estadoDestino === 'DISPARAR_AHORA').length;
+    const panelDisparo = await panel('27c-hu022-esc3-historial-disparar-ahora-registrado-por-el-sistema', 'HU022 Esc. 3 · transición automática a "Disparar ahora"', [
+      { ok: !!disparo && disparo.estadoOrigen === 'EN_ESPERA', texto: 'Al llegar la hora de disparo el motor registra la transición (sin esperar a que alguien la pida)', dato: disparo ? `${disparo.estadoOrigen} → ${disparo.estadoDestino} · ${new Date(disparo.fechaHora).toLocaleTimeString('es-PE')}` : 'sin registro' },
+      { ok: disparo?.responsable === 'Sistema', texto: 'El responsable de la transición figura como "Sistema"', dato: `responsable: ${disparo?.responsable} · rol: ${disparo?.rolResponsable ?? '—'}` },
+      { ok: registros === 1, texto: 'Se registra una sola vez aunque la tarea siga corriendo', dato: `historial del ítem: ${historial.map((t) => `${t.estadoOrigen ?? '∅'}→${t.estadoDestino} (${t.responsable})`).join(' · ')}` },
+    ]);
+    reg(S, 'HU022 Esc. 3 · el motor registra "Disparar ahora" con el Sistema como responsable, una sola vez', !!disparo && disparo.responsable === 'Sistema' && registros === 1, [panelDisparo], `${disparo?.responsable}; ${registros} registro(s)`);
+
     // Esc. 6 y resumen de lógica
     const platoFull = (await http('GET', `/platos/${rapido.id}`, A)).data;
     const nuevoTiempo = rapido.tiempoEstandarMinutos + 5;
