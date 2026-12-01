@@ -58,6 +58,15 @@ class PedidoServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    // Reloj real: el servicio lo recibe por constructor (Mockito inyecta los @Spy por tipo)
+    @org.mockito.Spy
+    private java.time.Clock reloj = java.time.Clock.systemDefaultZone();
+
+    // HU024: motor de secuenciación real (lógica pura) para que los ítems reciban su hora de disparo
+    @org.mockito.Spy
+    private pe.isil.kds.service.SecuenciacionService secuenciacion =
+            new pe.isil.kds.service.SecuenciacionService(java.time.Clock.systemDefaultZone());
+
     @InjectMocks
     private PedidoService pedidoService;
 

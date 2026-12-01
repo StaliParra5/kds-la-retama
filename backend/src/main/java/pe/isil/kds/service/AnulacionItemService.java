@@ -153,6 +153,8 @@ public class AnulacionItemService {
         Usuario autorizador = generaMerma ? autorizar(sesion, usuario, request.getAutorizacion()) : null;
 
         item.setEstadoItem(EstadoItem.ANULADO);
+        // HU036: el motivo queda en el ítem para todas las anulaciones, no solo en las mermas
+        item.setMotivoAnulacion(motivo);
         detalleRepository.saveAndFlush(item);
         trazabilidadService.registrarItem(item, origen.name(), EstadoItem.ANULADO.name(), usuario,
                 "Motivo: " + motivo.etiqueta() + (generaMerma ? " (merma)" : "")

@@ -1,8 +1,8 @@
-// Smoke E2E D9 (HU013): pantalla de pase con los ítems listos y despacho en tiempo real
+// Smoke E2E D9, HU026 y HU027: pantalla de pase con todos los ítems del pedido, completitud y despacho en tiempo real
 const path = require('path');
 const FRONT = path.resolve(__dirname, '../../frontend');
 const puppeteer = require(path.join(FRONT, 'node_modules/puppeteer-core'));
-const { sleep, http, login, loginCompleto, vaciarCola } = require('./lib.cjs');
+const { sleep, http, login, loginCompleto, vaciarCola, despacharItems } = require('./lib.cjs');
 
 const BASE = 'http://localhost:5173';
 const OUT = process.env.E2E_OUT || require('os').tmpdir();
@@ -16,8 +16,9 @@ async function esperar(page, fn, arg, ms = 3000) {
   }
 }
 
-const listo = (token, itemId) => http('PATCH', `/items/${itemId}/estado`, token, { estadoActual: 'RECIBIDO', estadoDestino: 'EN_PREPARACION' })
-  .then(() => http('PATCH', `/items/${itemId}/estado`, token, { estadoActual: 'EN_PREPARACION', estadoDestino: 'LISTO' }));
+// HU024: un ítem puede nacer En espera; se parte del estado que trae y se confirma el inicio anticipado
+const listo = (token, item) => http('PATCH', `/items/${item.id}/estado`, token, { estadoActual: item.estadoItem, estadoDestino: 'EN_PREPARACION', inicioAnticipado: true })
+  .then(() => http('PATCH', `/items/${item.id}/estado`, token, { estadoActual: 'EN_PREPARACION', estadoDestino: 'LISTO' }));
 
 (async () => {
   const results = [];
@@ -40,10 +41,12 @@ const listo = (token, itemId) => http('PATCH', `/items/${itemId}/estado`, token,
     // Punto de partida limpio: sin pendientes en Fríos/Plancha y nada listo en el pase
     await vaciarCola(id('FRIOS'), cocFrios);
     await vaciarCola(id('PLANCHA'), cocPlancha);
-    for (const item of (await http('GET', '/items/listos', expedidor)).data) {
-      await http('PATCH', `/items/${item.id}/estado`, expedidor, { estadoActual: 'LISTO', estadoDestino: 'DESPACHADO' });
+    // Las pruebas anteriores pueden dejar pedidos a medias en el pase: se llevan a Listo y se despachan completos
+    for (const p of (await http('GET', '/pase', expedidor)).data) {
+      await despacharItems(p.items.map((i) => ({ id: i.id, estadoItem: i.estado, estacionId: i.estacionId })));
+      await http('POST', `/pedidos/${p.pedidoId}/despacho`, expedidor);
     }
-    check('D9 solo expedidor y admin consultan el pase (cocinero 403)', (await http('GET', '/items/listos', cocFrios)).status === 403);
+    check('D9 solo expedidor y admin consultan el pase (cocinero 403)', (await http('GET', '/pase', cocFrios)).status === 403);
 
     // --- El expedidor entra con su PIN y llega al pase
     const page = await browser.newPage();
@@ -57,37 +60,42 @@ const listo = (token, itemId) => http('PATCH', `/items/${itemId}/estado`, token,
     }
     check('Login por PIN del expedidor redirige a /pase', await esperar(page, () => location.pathname === '/pase', null, 5000), page.url());
     check('D7 el pase se conecta en tiempo real', await esperar(page, () => document.body.innerText.toUpperCase().includes('EN VIVO'), null, 5000));
-    check('Sin listos muestra "Sin platos por despachar"', await esperar(page, () => document.body.innerText.includes('Sin platos por despachar')));
+    check('Sin pedidos listos muestra "Sin pedidos por despachar"', await esperar(page, () => document.body.innerText.includes('Sin pedidos por despachar')));
 
     // --- Pedido de dos estaciones: el ítem de Fríos queda listo primero
     const pedido = await http('POST', '/pedidos', mozo, { canalId: 3, items: [{ platoId: platoDe('FRIOS').id, cantidad: 1 }, { platoId: platoDe('PLANCHA').id, cantidad: 2 }] });
     const codigo = pedido.data.codigoCorrelativo;
     const itFrios = pedido.data.items.find((i) => i.estacionId === id('FRIOS'));
     const itPlancha = pedido.data.items.find((i) => i.estacionId === id('PLANCHA'));
-    await listo(cocFrios, itFrios.id);
+    await listo(cocFrios, itFrios);
     const aparece = await esperar(page, (c) => !!document.querySelector(`article[data-pedido="${c}"]`), codigo);
-    check('D9 el ítem Listo aparece en el pase sin recargar', aparece);
-    const pendientes = await page.$eval(`article[data-pedido="${codigo}"] [data-pendientes]`, (p) => p.innerText).catch(() => '');
-    check('D9 indica que al pedido le falta un ítem en cocina', pendientes.includes('Faltan 1 en cocina'), pendientes);
-    await listo(cocPlancha, itPlancha.id);
-    check('D9 al quedar todo listo el pedido figura completo', await esperar(page, (c) => document.querySelector(`article[data-pedido="${c}"] [data-pendientes]`)?.innerText.includes('Pedido completo') && document.querySelectorAll(`article[data-pedido="${c}"] li`).length === 2, codigo));
+    check('D9 el pedido con un ítem Listo aparece en el pase sin recargar', aparece);
+    const estado1 = await page.$eval(`article[data-pedido="${codigo}"] [data-completitud]`, (p) => p.innerText).catch(() => '');
+    check('HU027 Esc.1 indica cuántos ítems están listos y cuántos faltan', estado1.includes('1 de 2 listos') && estado1.includes('faltan 1'), estado1);
+    check('HU027 Esc.1 muestra todos los ítems del pedido, resaltando el que falta', await page.evaluate((c, listoId, faltaId) => document.querySelector(`article[data-pedido="${c}"] li[data-item="${listoId}"]`)?.dataset.listo === 'true' && document.querySelector(`article[data-pedido="${c}"] li[data-item="${faltaId}"]`)?.dataset.listo === 'false', codigo, itFrios.id, itPlancha.id));
+    check('HU027 Esc.3 el pedido incompleto no se puede despachar (botón deshabilitado)', await page.$eval(`[data-despachar-pedido="${pedido.data.id}"]`, (b) => b.disabled).catch(() => false));
+    await listo(cocPlancha, itPlancha);
+    check('HU026 Esc.6 al quedar todo listo el pedido figura completo sin recargar', await esperar(page, (c) => document.querySelector(`article[data-pedido="${c}"] [data-completitud]`)?.innerText.includes('Pedido completo') && document.querySelectorAll(`article[data-pedido="${c}"] li`).length === 2, codigo));
     await page.screenshot({ path: path.join(OUT, 'pase.png') });
 
-    // --- Despachar ítem por ítem
-    await page.$eval(`li[data-item="${itFrios.id}"] button`, (b) => b.click());
-    check('Despachar saca el ítem del pase', await esperar(page, (itemId) => !document.querySelector(`li[data-item="${itemId}"]`), itFrios.id));
-    await page.$eval(`li[data-item="${itPlancha.id}"] button`, (b) => b.click());
-    check('Al despachar el último ítem el pedido sale del pase', await esperar(page, (c) => !document.querySelector(`article[data-pedido="${c}"]`), codigo));
+    // --- Confirmar el despacho del pedido completo (Esc. 2 y 4)
+    await page.$eval(`[data-despachar-pedido="${pedido.data.id}"]`, (b) => b.click());
+    check('HU027 Esc.2 pide confirmar el despacho', await esperar(page, () => !!document.querySelector('[data-confirmar-despacho]')));
+    await page.$eval('[data-confirmar-despacho]', (b) => b.click());
+    check('HU027 Esc.4 al confirmar el pedido sale del pase', await esperar(page, (c) => !document.querySelector(`article[data-pedido="${c}"]`), codigo));
     await sleep(300);
-    const estadoPedido = (await http('GET', `/pedidos/${pedido.data.id}`, mozo)).data.estado;
-    check('HU013 el pedido queda Despachado', estadoPedido === 'DESPACHADO', estadoPedido);
+    const despachado = (await http('GET', `/pedidos/${pedido.data.id}`, mozo)).data;
+    check('HU013 el pedido queda Despachado con su hora de despacho', despachado.estado === 'DESPACHADO' && !!despachado.fechaDespacho, despachado.estado);
+    check('HU027 Esc.4 todos sus ítems quedan Despachados', despachado.items.every((i) => i.estadoItem === 'DESPACHADO'));
 
-    // --- "Despachar listos" saca todo el pedido de una vez
+    // --- Dos ítems de Fríos listos: el pedido se despacha de una vez
     const otro = await http('POST', '/pedidos', mozo, { canalId: 3, items: [{ platoId: platoDe('FRIOS').id, cantidad: 1 }, { platoId: platoDe('FRIOS', 1).id, cantidad: 1 }] });
-    for (const item of otro.data.items) await listo(cocFrios, item.id);
-    await esperar(page, (c) => document.querySelectorAll(`article[data-pedido="${c}"] li`).length === 2, otro.data.codigoCorrelativo);
-    await page.evaluate((c) => Array.from(document.querySelectorAll(`article[data-pedido="${c}"] button`)).find((b) => b.textContent.includes('Despachar listos')).click(), otro.data.codigoCorrelativo);
-    check('"Despachar listos" despacha todo el pedido', await esperar(page, (c) => !document.querySelector(`article[data-pedido="${c}"]`), otro.data.codigoCorrelativo));
+    for (const item of otro.data.items) await listo(cocFrios, item);
+    await esperar(page, (c) => document.querySelectorAll(`article[data-pedido="${c}"] li`).length === 2 && document.querySelector(`article[data-pedido="${c}"] [data-completitud]`)?.innerText.includes('Pedido completo'), otro.data.codigoCorrelativo);
+    await page.$eval(`[data-despachar-pedido="${otro.data.id}"]`, (b) => b.click());
+    await esperar(page, () => !!document.querySelector('[data-confirmar-despacho]'));
+    await page.$eval('[data-confirmar-despacho]', (b) => b.click());
+    check('Confirmar despacha todo el pedido y sale del pase', await esperar(page, (c) => !document.querySelector(`article[data-pedido="${c}"]`), otro.data.codigoCorrelativo));
     await sleep(300);
     check('El servidor registra ambos ítems despachados', (await http('GET', `/pedidos/${otro.data.id}`, mozo)).data.items.every((i) => i.estadoItem === 'DESPACHADO'));
 

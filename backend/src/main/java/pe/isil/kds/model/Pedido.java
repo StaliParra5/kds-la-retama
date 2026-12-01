@@ -89,6 +89,18 @@ public class Pedido {
     @Column(name = "fecha_despacho")
     private LocalDateTime fechaDespacho;
 
+    // HU027: instante en que el pedido pasó a Listo (ordena el pase) y usuario que confirmó el despacho
+    @Column(name = "fecha_listo")
+    private LocalDateTime fechaListo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "despachado_por_id")
+    private Usuario despachadoPor;
+
+    // HU028: SLA del canal cuando se registró el pedido; el reporte no cambia si luego se edita el canal
+    @Column(name = "sla_objetivo_minutos", updatable = false)
+    private Integer slaObjetivoMinutos;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonManagedReference
     private List<DetallePedido> items = new ArrayList<>();
@@ -160,6 +172,15 @@ public class Pedido {
 
     public LocalDateTime getFechaDespacho() { return fechaDespacho; }
     public void setFechaDespacho(LocalDateTime fechaDespacho) { this.fechaDespacho = fechaDespacho; }
+
+    public LocalDateTime getFechaListo() { return fechaListo; }
+    public void setFechaListo(LocalDateTime fechaListo) { this.fechaListo = fechaListo; }
+
+    public Usuario getDespachadoPor() { return despachadoPor; }
+    public void setDespachadoPor(Usuario despachadoPor) { this.despachadoPor = despachadoPor; }
+
+    public Integer getSlaObjetivoMinutos() { return slaObjetivoMinutos; }
+    public void setSlaObjetivoMinutos(Integer slaObjetivoMinutos) { this.slaObjetivoMinutos = slaObjetivoMinutos; }
 
     public List<DetallePedido> getItems() { return items; }
     public void setItems(List<DetallePedido> items) { this.items = items; }

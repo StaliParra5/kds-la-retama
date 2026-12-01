@@ -20,10 +20,15 @@ const { sleep, http, login, stompSuscriptor } = require('./lib.cjs');
     const rec = sub.recibidos;
     const [tPlancha, tFrios, tCalientes, tBebidas] = tops;
 
+    // Un plato de Plancha con modificadores: se usa el primero de su catálogo
+    const platoConMod = platos.find((p) => p.estacionId === id('PLANCHA') && p.modificadores?.length > 0);
+    const modificador = platoConMod.modificadores[0];
+    const otroPlancha = platos.find((p) => p.estacionId === id('PLANCHA') && p.id !== platoConMod.id);
+
     // Esc. 1: 4 platos de 3 estaciones
     const multi = await http('POST', '/pedidos', mozo, { canalId: 3, items: [
-      { platoId: platoDe('PLANCHA').id, cantidad: 3, modificadores: 'Sin cebolla' },
-      { platoId: platoDe('PLANCHA', 1).id, cantidad: 1 },
+      { platoId: platoConMod.id, cantidad: 3, modificadores: modificador },
+      { platoId: otroPlancha.id, cantidad: 1 },
       { platoId: platoDe('FRIOS').id, cantidad: 1 },
       { platoId: platoDe('CALIENTES').id, cantidad: 2 },
     ] });
@@ -36,7 +41,7 @@ const { sleep, http, login, stompSuscriptor } = require('./lib.cjs');
     check('Esc.1 Calientes recibe su ítem', de(tCalientes).length === 1);
     check('Esc.2 Bebidas no recibe nada de este pedido', de(tBebidas).length === 0);
     const lomo = de(tPlancha).find((m) => m.item.cantidad === 3);
-    check('Esc.3 llega como un solo ítem con cantidad 3 y el modificador', !!lomo && lomo.item.modificadores === 'Sin cebolla' && lomo.tipo === 'ITEM_NUEVO');
+    check('Esc.3 llega como un solo ítem con cantidad 3 y el modificador', !!lomo && lomo.item.modificadores === modificador && lomo.tipo === 'ITEM_NUEVO');
     check('HU012 Esc.4 el ítem informa ítems del pedido en otras estaciones', lomo?.item.itemsEnOtrasEstaciones === 2, `${lomo?.item.itemsEnOtrasEstaciones}`);
     check('Monitores reciben el alta en /topic/pedidos', rec['/topic/pedidos'].some((m) => m.codigoPedido === codigo && m.tipo === 'PEDIDO_NUEVO'));
 

@@ -26,6 +26,8 @@ public final class ItemCocinaMapper {
         dto.setModificadores(item.getModificadores());
         dto.setTiempoEstandarMinutos(item.getTiempoEstandarMinutos());
         dto.setHoraDisparo(item.getHoraDisparo());
+        dto.setHoraDisparoEpochMs(item.getHoraDisparo() != null
+                ? item.getHoraDisparo().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() : null);
         dto.setCreadoEn(item.getCreatedAt());
         dto.setEstacionId(item.getEstacion().getId());
         dto.setEstacionNombre(item.getEstacion().getNombre());

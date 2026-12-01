@@ -4,10 +4,12 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.isil.kds.dto.CanalDto;
+import pe.isil.kds.dto.CrearCanalRequest;
 import pe.isil.kds.model.CanalVenta;
 import pe.isil.kds.repository.CanalVentaRepository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -21,6 +23,8 @@ import java.util.stream.Collectors;
  * - HU015: color e ícono por canal; el color no puede parecerse al semáforo ni a otro canal activo
  *   (ColorCanal). Al reactivar un canal se revisa que su color siga distinguiéndose de los activos.
  * - D39: los tiempos de Salón se configuran solo en la pestaña Salón (semáforo de mesas); aquí se rechazan.
+ * - Sprint 4, HU050: el administrador crea canales (nombre y código únicos sin distinguir mayúsculas, SLA y
+ *   umbral ámbar obligatorios, color distinguible del semáforo y de los demás canales activos, agregador opcional).
  * - Todo cambio de SLA, umbral o apariencia avisa por /topic/canales: las pantallas abiertas recalculan los
  *   colores de los pedidos activos al instante (HU025 Esc. 4).
  */
@@ -44,6 +48,51 @@ public class CanalService {
                 ? canalRepository.findAllByOrderByIdAsc()
                 : canalRepository.findByActivoTrueOrderByIdAsc();
         return canales.stream().map(this::convertirADto).collect(Collectors.toList());
+    }
+
+    /**
+     * HU050: crea un canal activo, listo para recibir pedidos. El color se compara con todos los canales activos
+     * (Esc. 4) y el nombre y el código no pueden repetirse, sin distinguir mayúsculas (Esc. 3).
+     */
+    @Transactional
+    public CanalDto crear(CrearCanalRequest request) {
+        String nombre = request.getNombre() == null ? "" : request.getNombre().trim();
+        String codigo = request.getCodigo() == null ? "" : request.getCodigo().trim().toUpperCase(Locale.ROOT);
+        if (nombre.isEmpty()) {
+            throw new IllegalArgumentException("El nombre del canal es obligatorio.");
+        }
+        if (codigo.isEmpty()) {
+            throw new IllegalArgumentException("El código del canal es obligatorio.");
+        }
+        if (request.getSlaObjetivoMinutos() == null || request.getSlaObjetivoMinutos() <= 0) {
+            throw new IllegalArgumentException("El SLA objetivo debe ser mayor a 0 minutos.");
+        }
+        Integer umbral = request.getUmbralAmbarPorcentaje();
+        if (umbral == null || umbral < 1 || umbral > 99) {
+            throw new IllegalArgumentException("El umbral ámbar debe estar entre 1 % y 99 % del SLA.");
+        }
+        if (canalRepository.existsByNombreIgnoreCase(nombre)) {
+            throw new IllegalArgumentException("Ya existe un canal con el nombre '" + nombre + "'.");
+        }
+        if (canalRepository.existsByCodigoIgnoreCase(codigo)) {
+            throw new IllegalArgumentException("Ya existe un canal con el código '" + codigo + "'.");
+        }
+        String icono = request.getIcono();
+        if (icono == null || !icono.matches("^[a-z0-9_]{1,40}$")) {
+            throw new IllegalArgumentException("El ícono no es válido.");
+        }
+        String color = ColorCanal.validar(request.getColor(), otrosCanalesActivos(null));
+
+        CanalVenta canal = new CanalVenta();
+        canal.setNombre(nombre);
+        canal.setCodigo(codigo);
+        canal.setSlaObjetivoMinutos(request.getSlaObjetivoMinutos());
+        canal.setUmbralAmbarPorcentaje(umbral);
+        canal.setColor(color);
+        canal.setIcono(icono);
+        canal.setExterno(Boolean.TRUE.equals(request.getExterno()));
+        canal.setActivo(true);
+        return guardarYAvisar(canal);
     }
 
     @Transactional
@@ -109,7 +158,7 @@ public class CanalService {
     // Solo los canales activos compiten por colores distinguibles en el tablero
     private List<ColorCanal.OtroCanal> otrosCanalesActivos(CanalVenta canal) {
         return canalRepository.findByActivoTrueOrderByIdAsc().stream()
-                .filter(c -> !Objects.equals(c.getId(), canal.getId()))
+                .filter(c -> canal == null || !Objects.equals(c.getId(), canal.getId()))
                 .map(c -> new ColorCanal.OtroCanal(c.getNombre(), c.getColor()))
                 .toList();
     }

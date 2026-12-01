@@ -19,6 +19,7 @@ import pe.isil.kds.repository.PedidoRepository;
 import pe.isil.kds.repository.UsuarioRepository;
 import pe.isil.kds.security.SesionKds;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -38,6 +39,9 @@ import java.util.Optional;
  * - El estado del pedido se recalcula a partir de sus ítems y cada cambio queda registrado.
  *   El pedido se bloquea (FOR UPDATE) para que cambios simultáneos en ítems distintos
  *   no deriven su estado a partir de una lectura desactualizada.
+ * - HU026/HU027 (Sprint 4): un pedido solo se despacha completo; si a algún ítem vigente le falta pasar por cocina
+ *   se rechaza (PEDIDO_INCOMPLETO), ya sea ítem por ítem o con el despacho del pedido. Al quedar todos los ítems
+ *   listos el pedido pasa a LISTO y guarda esa hora (orden del pase); al despacharse guarda quién y cuándo.
  * - HU033 (decisión D41): iniciar o marcar listo guarda el estado anterior y la hora del cambio; dentro de la
  *   ventana configurada, cualquier cocinero de la estación (o el administrador) puede deshacerlo una vez. Al
  *   deshacer o despachar se vacían, así solo se revierte el último cambio y nunca un despacho ni otro recall.
@@ -53,6 +57,8 @@ public class CicloVidaItemService {
     private final TrazabilidadService trazabilidadService;
     private final ApplicationEventPublisher eventPublisher;
     private final ConfiguracionCocinaService configuracionCocina;
+    // Reloj inyectable: permite probar la hora de disparo, el recall y el despacho con una hora fija
+    private final Clock reloj;
 
     public CicloVidaItemService(
             DetallePedidoRepository detalleRepository,
@@ -60,13 +66,15 @@ public class CicloVidaItemService {
             UsuarioRepository usuarioRepository,
             TrazabilidadService trazabilidadService,
             ApplicationEventPublisher eventPublisher,
-            ConfiguracionCocinaService configuracionCocina) {
+            ConfiguracionCocinaService configuracionCocina,
+            Clock reloj) {
         this.detalleRepository = detalleRepository;
         this.pedidoRepository = pedidoRepository;
         this.usuarioRepository = usuarioRepository;
         this.trazabilidadService = trazabilidadService;
         this.eventPublisher = eventPublisher;
         this.configuracionCocina = configuracionCocina;
+        this.reloj = reloj;
     }
 
     @Transactional
@@ -95,10 +103,14 @@ public class CicloVidaItemService {
         if (!origen.puedeTransicionarA(destino)) {
             throw new OperacionNoPermitidaException("Transición no permitida: " + origen + " → " + destino + ".");
         }
+        // HU027 Esc. 3: no se despacha un pedido al que aún le faltan ítems en cocina
+        if (destino == EstadoItem.DESPACHADO) {
+            validarPedidoCompleto(item.getPedido());
+        }
         // HU014 Esc. 3: adelantar un ítem retenido exige confirmación explícita del cocinero.
         // Sin hora de disparo (retención manual) no hay nada que adelantar.
         boolean anticipado = origen == EstadoItem.EN_ESPERA && item.getHoraDisparo() != null
-                && item.getHoraDisparo().isAfter(LocalDateTime.now());
+                && item.getHoraDisparo().isAfter(LocalDateTime.now(reloj));
         if (anticipado && !request.isInicioAnticipado()) {
             throw new OperacionNoPermitidaException("El ítem está en espera hasta las "
                     + item.getHoraDisparo().format(HORA) + ". Confirme el inicio anticipado.",
@@ -113,7 +125,7 @@ public class CicloVidaItemService {
         // HU033: los cambios de cocina se pueden deshacer dentro de la ventana; el despacho nunca
         if (destino == EstadoItem.EN_PREPARACION || destino == EstadoItem.LISTO) {
             item.setEstadoPrevio(origen);
-            item.setUltimoCambioEn(LocalDateTime.now());
+            item.setUltimoCambioEn(LocalDateTime.now(reloj));
         } else {
             item.setEstadoPrevio(null);
             item.setUltimoCambioEn(null);
@@ -127,6 +139,51 @@ public class CicloVidaItemService {
         eventPublisher.publishEvent(new NotificadorKds.ItemsKdsEvent(NotificadorKds.TipoEvento.ITEM_ACTUALIZADO, List.of(dto)));
         cambioPedido.ifPresent(eventPublisher::publishEvent);
         return dto;
+    }
+
+    /**
+     * HU027 Esc. 2 y 4: despacha de una vez todos los ítems listos del pedido. Solo es posible con el pedido
+     * completo (Esc. 3); registra quién y cuándo despachó y avisa al pase y a las estaciones.
+     */
+    @Transactional
+    public List<ItemCocinaDto> despacharPedido(Long pedidoId, SesionKds sesion) {
+        if (!sesion.tieneRol("ADMIN", "EXPEDIDOR")) {
+            throw new AccessDeniedException("Solo el expedidor puede despachar pedidos.");
+        }
+        Pedido pedido = pedidoRepository.bloquearPorId(pedidoId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado con ID: " + pedidoId));
+        validarPedidoCompleto(pedido);
+        List<DetallePedido> listos = pedido.getItems().stream()
+                .filter(i -> i.getEstadoItem() == EstadoItem.LISTO).toList();
+        if (listos.isEmpty()) {
+            throw new OperacionNoPermitidaException("El pedido no tiene ítems listos para despachar.");
+        }
+
+        Usuario usuario = usuarioRepository.findByUsername(sesion.username()).orElse(null);
+        for (DetallePedido item : listos) {
+            item.setEstadoItem(EstadoItem.DESPACHADO);
+            item.setEstadoPrevio(null);
+            item.setUltimoCambioEn(null);
+            detalleRepository.saveAndFlush(item);
+            trazabilidadService.registrarItem(item, EstadoItem.LISTO.name(), EstadoItem.DESPACHADO.name(), usuario,
+                    "Despacho del pedido completo");
+        }
+        Optional<NotificadorKds.PedidoKdsEvent> cambioPedido = actualizarEstadoPedido(pedido, usuario);
+
+        List<ItemCocinaDto> dtos = listos.stream().map(ItemCocinaMapper::aDto).toList();
+        eventPublisher.publishEvent(new NotificadorKds.ItemsKdsEvent(NotificadorKds.TipoEvento.ITEM_ACTUALIZADO, dtos));
+        cambioPedido.ifPresent(eventPublisher::publishEvent);
+        return dtos;
+    }
+
+    // Un pedido está completo cuando ningún ítem vigente sigue en la cola de cocina (recibido, en espera o en preparación)
+    private void validarPedidoCompleto(Pedido pedido) {
+        long faltan = pedido.getItems().stream().filter(i -> i.getEstadoItem().enColaDeCocina()).count();
+        if (faltan > 0) {
+            throw new OperacionNoPermitidaException("El pedido " + pedido.getCodigoCorrelativo() + " está incompleto: faltan "
+                    + faltan + (faltan == 1 ? " ítem" : " ítems") + " en cocina. Espere a que estén listos para despacharlo.",
+                    OperacionNoPermitidaException.PEDIDO_INCOMPLETO);
+        }
     }
 
     /**
@@ -159,7 +216,7 @@ public class CicloVidaItemService {
                     OperacionNoPermitidaException.RECALL_NO_DISPONIBLE);
         }
         int ventana = configuracionCocina.ventanaRecallSegundos();
-        if (LocalDateTime.now().isAfter(item.getUltimoCambioEn().plusSeconds(ventana))) {
+        if (LocalDateTime.now(reloj).isAfter(item.getUltimoCambioEn().plusSeconds(ventana))) {
             throw new OperacionNoPermitidaException("Ya pasaron los " + ventana + " segundos para deshacer este cambio.",
                     OperacionNoPermitidaException.RECALL_VENCIDO);
         }
@@ -218,8 +275,15 @@ public class CicloVidaItemService {
             return Optional.empty();
         }
         pedido.setEstado(nuevo);
+        // HU026: hora en que el pedido quedó completo (orden del pase); si un recall lo reabre, se vacía
+        if (nuevo == EstadoPedido.LISTO) {
+            pedido.setFechaListo(LocalDateTime.now(reloj));
+        } else if (nuevo != EstadoPedido.DESPACHADO) {
+            pedido.setFechaListo(null);
+        }
         if (nuevo == EstadoPedido.DESPACHADO) {
-            pedido.setFechaDespacho(LocalDateTime.now());
+            pedido.setFechaDespacho(LocalDateTime.now(reloj));
+            pedido.setDespachadoPor(usuario);
         }
         trazabilidadService.registrarPedido(pedido, anterior != null ? anterior.name() : null, nuevo.name(), usuario, null);
         return Optional.of(new NotificadorKds.PedidoKdsEvent(NotificadorKds.TipoEventoPedido.PEDIDO_ACTUALIZADO,

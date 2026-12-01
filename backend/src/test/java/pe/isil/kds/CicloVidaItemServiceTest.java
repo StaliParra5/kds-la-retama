@@ -53,6 +53,10 @@ class CicloVidaItemServiceTest {
     @Mock
     private ConfiguracionCocinaService configuracionCocina;
 
+    // Reloj real: el servicio lo recibe por constructor (Mockito inyecta los @Spy por tipo)
+    @org.mockito.Spy
+    private java.time.Clock reloj = java.time.Clock.systemDefaultZone();
+
     @InjectMocks
     private CicloVidaItemService service;
 
@@ -338,6 +342,7 @@ class CicloVidaItemServiceTest {
     void deshacer_Despachado() {
         when(detalleRepository.findById(10L)).thenReturn(Optional.of(lomo));
         lomo.setEstadoItem(EstadoItem.EN_PREPARACION);
+        causa.setEstadoItem(EstadoItem.LISTO);
         service.cambiarEstado(10L, req(EstadoItem.EN_PREPARACION, EstadoItem.LISTO), cocineroPlancha);
         service.cambiarEstado(10L, req(EstadoItem.LISTO, EstadoItem.DESPACHADO), expedidor);
         assertNull(lomo.getEstadoPrevio());
@@ -405,5 +410,91 @@ class CicloVidaItemServiceTest {
         d.setSubtotal(BigDecimal.TEN);
         d.setTiempoEstandarMinutos(10);
         return d;
+    }
+
+    // HU026 / HU027: completitud, fecha de listo y despacho del pedido
+    @Test
+    @DisplayName("HU026 Esc. 1 y 2: Con un ítem aún en cocina el pedido no pasa a Listo; al marcar el último queda Listo con su hora")
+    void ultimoItemListo_PedidoListoConHora() {
+        lomo.setEstadoItem(EstadoItem.EN_PREPARACION);
+        causa.setEstadoItem(EstadoItem.LISTO);
+        pedido.setEstado(EstadoPedido.EN_PREPARACION);
+        when(detalleRepository.findById(10L)).thenReturn(Optional.of(lomo));
+
+        service.cambiarEstado(10L, req(EstadoItem.EN_PREPARACION, EstadoItem.LISTO), cocineroPlancha);
+
+        assertEquals(EstadoPedido.LISTO, pedido.getEstado());
+        assertNotNull(pedido.getFechaListo());
+    }
+
+    @Test
+    @DisplayName("HU026 Esc. 5: Si un recall reabre un ítem, el pedido vuelve a En preparación y pierde su hora de listo")
+    void recall_ReabrePedido() {
+        lomo.setEstadoItem(EstadoItem.LISTO);
+        lomo.setEstadoPrevio(EstadoItem.EN_PREPARACION);
+        lomo.setUltimoCambioEn(LocalDateTime.now());
+        causa.setEstadoItem(EstadoItem.LISTO);
+        pedido.setEstado(EstadoPedido.LISTO);
+        pedido.setFechaListo(LocalDateTime.now());
+        when(detalleRepository.findById(10L)).thenReturn(Optional.of(lomo));
+
+        service.deshacerCambio(10L, EstadoItem.LISTO, cocineroPlancha);
+
+        assertEquals(EstadoPedido.EN_PREPARACION, pedido.getEstado());
+        assertNull(pedido.getFechaListo());
+    }
+
+    @Test
+    @DisplayName("HU027 Esc. 3: Despachar un pedido al que le falta un ítem se rechaza con el código PEDIDO_INCOMPLETO")
+    void despacharPedidoIncompleto_Rechaza() {
+        lomo.setEstadoItem(EstadoItem.LISTO);
+        causa.setEstadoItem(EstadoItem.EN_PREPARACION);
+        pedido.setEstado(EstadoPedido.EN_PREPARACION);
+
+        OperacionNoPermitidaException ex = assertThrows(OperacionNoPermitidaException.class,
+                () -> service.despacharPedido(99L, expedidor));
+
+        assertEquals(OperacionNoPermitidaException.PEDIDO_INCOMPLETO, ex.getCodigo());
+        assertEquals(EstadoItem.LISTO, lomo.getEstadoItem());
+        assertNull(pedido.getFechaDespacho());
+    }
+
+    @Test
+    @DisplayName("HU027 Esc. 3: El despacho ítem por ítem también exige el pedido completo")
+    void despacharItemConPedidoIncompleto_Rechaza() {
+        lomo.setEstadoItem(EstadoItem.LISTO);
+        causa.setEstadoItem(EstadoItem.RECIBIDO);
+        when(detalleRepository.findById(10L)).thenReturn(Optional.of(lomo));
+
+        OperacionNoPermitidaException ex = assertThrows(OperacionNoPermitidaException.class,
+                () -> service.cambiarEstado(10L, req(EstadoItem.LISTO, EstadoItem.DESPACHADO), expedidor));
+
+        assertEquals(OperacionNoPermitidaException.PEDIDO_INCOMPLETO, ex.getCodigo());
+    }
+
+    @Test
+    @DisplayName("HU027 Esc. 2 y 4: Confirmar el despacho pasa todos los ítems a Despachado y registra hora y expedidor")
+    void despacharPedidoCompleto_RegistraHoraYExpedidor() {
+        lomo.setEstadoItem(EstadoItem.LISTO);
+        causa.setEstadoItem(EstadoItem.LISTO);
+        pedido.setEstado(EstadoPedido.LISTO);
+        Usuario usuario = new Usuario();
+        usuario.setUsername("expedidor1");
+        when(usuarioRepository.findByUsername("expedidor1")).thenReturn(Optional.of(usuario));
+
+        var dtos = service.despacharPedido(99L, expedidor);
+
+        assertEquals(2, dtos.size());
+        assertEquals(EstadoItem.DESPACHADO, lomo.getEstadoItem());
+        assertEquals(EstadoItem.DESPACHADO, causa.getEstadoItem());
+        assertEquals(EstadoPedido.DESPACHADO, pedido.getEstado());
+        assertNotNull(pedido.getFechaDespacho());
+        assertSame(usuario, pedido.getDespachadoPor());
+    }
+
+    @Test
+    @DisplayName("HU027: Solo el expedidor o el administrador despachan un pedido; el cocinero no")
+    void despacharPedido_CocineroDenegado() {
+        assertThrows(AccessDeniedException.class, () -> service.despacharPedido(99L, cocineroPlancha));
     }
 }

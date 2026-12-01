@@ -41,7 +41,11 @@ const textoVisible = (page, texto) => esperar(page, (t) => document.body.innerTe
     const mozo = await login('login-pin', { username: 'angie', pin: '1234' });
     const estaciones = (await http('GET', '/estaciones', mozo)).data;
     const idFrios = estaciones.find((e) => e.codigo === 'FRIOS').id;
-    const platosFrios = (await http('GET', '/platos', mozo)).data.filter((p) => p.disponible && p.estacionId === idFrios);
+    const platosFriosTodos = (await http('GET', '/platos', mozo)).data.filter((p) => p.disponible && p.estacionId === idFrios);
+    // HU024: dos platos del mismo tiempo estándar, para que ambos ítems nazcan Recibidos y no En espera
+    const platosFrios = platosFriosTodos.find((p) => platosFriosTodos.filter((q) => q.tiempoEstandarMinutos === p.tiempoEstandarMinutos).length >= 2)
+      ? (() => { const t = platosFriosTodos.find((p) => platosFriosTodos.filter((q) => q.tiempoEstandarMinutos === p.tiempoEstandarMinutos).length >= 2).tiempoEstandarMinutos; return platosFriosTodos.filter((q) => q.tiempoEstandarMinutos === t); })()
+      : platosFriosTodos;
     const coc = await loginCompleto('login-pin', { username: 'cocinero1', pin: '5678', estacionId: idFrios });
     const estadoServidor = async (pedidoId, itemId) =>
       (await http('GET', `/pedidos/${pedidoId}`, mozo)).data.items.find((i) => i.id === itemId)?.estadoItem;

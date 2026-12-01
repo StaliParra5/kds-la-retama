@@ -145,8 +145,14 @@ async function esperar(page, fn, arg, ms = 4000) {
     // Termina el ciclo después del reinicio: listo y despacho
     await cocina.evaluate((s) => document.querySelector(`${s} > button`)?.click(), fila);
     const listo = await esperar(cocina, (s) => document.querySelector(s)?.dataset.estado === 'LISTO', fila, 5000);
+    // La pantalla marca Listo al instante (HU014) y el servidor confirma después: se espera su confirmación
+    for (let i = 0; i < 20; i++) {
+      const vigente = (await http('GET', `/pedidos/${r.data.id}`, admin.token)).data?.items?.[0]?.estadoItem;
+      if (vigente === 'LISTO') break;
+      await sleep(250);
+    }
     const despacho = await http('PATCH', `/items/${itemId}/estado`, exp.token, { estadoActual: 'LISTO', estadoDestino: 'DESPACHADO' });
-    check('Esc.1/5 el ciclo termina (listo y despachado) después del reinicio', listo && despacho.status === 200, `${listo} ${despacho.status}`);
+    check('Esc.1/5 el ciclo termina (listo y despachado) después del reinicio', listo && despacho.status === 200, `${listo} ${despacho.status} ${despacho.data?.mensaje ?? ''}`);
 
     check('Sin errores de JavaScript en las páginas', errors.length === 0, errors.join(' | '));
   } catch (e) {

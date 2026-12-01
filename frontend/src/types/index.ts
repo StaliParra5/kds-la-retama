@@ -231,6 +231,8 @@ export interface ItemCocina {
   modificadores?: string | null;
   tiempoEstandarMinutos: number;
   horaDisparo?: string | null;
+  // HU024: hora de disparo como instante absoluto para la cuenta regresiva
+  horaDisparoEpochMs?: number | null;
   creadoEn: string;
   estacionId: number;
   estacionNombre: string;
@@ -244,4 +246,18 @@ export interface ItemCocina {
   fechaEnvioCocina: string;
   itemsEnOtrasEstaciones: number;
   itemsPendientesPedido: number;
+}
+
+// HU027: pedido del pase con todos sus ítems vigentes y su completitud
+export interface PasePedido {
+  pedidoId: number;
+  codigoPedido: string;
+  estadoPedido: string;
+  completo: boolean;
+  itemsVigentes: number;
+  itemsListos: number;
+  // Instante en que el pedido quedó completo; null mientras le falten ítems
+  fechaListoEpochMs?: number | null;
+  clienteDireccion?: string | null;
+  items: ItemCocina[];
 }

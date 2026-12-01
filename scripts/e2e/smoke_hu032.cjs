@@ -5,7 +5,7 @@
 const path = require('path');
 const FRONT = path.resolve(__dirname, '../../frontend');
 const puppeteer = require(path.join(FRONT, 'node_modules/puppeteer-core'));
-const { sleep, http, login, loginCompleto, activarCanal, vaciarCola, despacharItems, asegurarClaveAdmin } = require('./lib.cjs');
+const { sleep, http, login, loginCompleto, activarCanal, vaciarCola, despacharItems, asegurarClaveAdmin, conEstadoVigente } = require('./lib.cjs');
 
 const BASE = 'http://localhost:5173';
 const OUT = process.env.E2E_OUT || require('os').tmpdir();
@@ -69,8 +69,8 @@ async function esperar(page, fn, arg, ms = 3000) {
     // D36: clave de autorización del administrador (PIN de 6 dígitos), no su contraseña
     const CLAVE_ADMIN = await asegurarClaveAdmin(admin.token);
     const anular = (itemId, estadoActual, motivo, token = mozo, autorizacion = undefined) =>
-      http('POST', `/items/${itemId}/anulacion`, token, motivo === undefined ? { estadoActual } : { estadoActual, motivo, autorizacion });
-    const mover = (itemId, token, de, a) => http('PATCH', `/items/${itemId}/estado`, token, { estadoActual: de, estadoDestino: a });
+      conEstadoVigente((estado) => http('POST', `/items/${itemId}/anulacion`, token, motivo === undefined ? { estadoActual: estado } : { estadoActual: estado, motivo, autorizacion }), estadoActual);
+    const mover = (itemId, token, de, a) => conEstadoVigente((estadoActual) => http('PATCH', `/items/${itemId}/estado`, token, { estadoActual, estadoDestino: a, inicioAnticipado: true }), de);
     const colaIds = async (estacionId, token) => (await http('GET', `/estaciones/${estacionId}/cola`, token)).data.map((i) => i.id);
     const mermas = async () => (await http('GET', '/mermas', admin.token)).data;
 
@@ -146,7 +146,8 @@ async function esperar(page, fn, arg, ms = 3000) {
     const p5 = await unItem(platoPlancha);
     const it5 = p5.items[0];
     await mover(it5.id, cocPlancha, 'RECIBIDO', 'EN_PREPARACION');
-    const r5 = await anular(it5.id, 'RECIBIDO', 'OTRO');
+    // Sin reintento con el estado vigente: la prueba es justamente que el servidor rechaza el estado viejo
+    const r5 = await http('POST', `/items/${it5.id}/anulacion`, mozo, { estadoActual: 'RECIBIDO', motivo: 'OTRO' });
     check('Estado desactualizado: 409 con el estado vigente del ítem', r5.status === 409 && r5.data?.item?.estado === 'EN_PREPARACION', `${r5.status} ${r5.data?.item?.estado}`);
     check('Estado desactualizado: el ítem no se anuló ni generó merma', (await colaIds(plancha, cocPlancha)).includes(it5.id) && (await mermas()).mermas.every((m) => m.itemId !== it5.id));
 

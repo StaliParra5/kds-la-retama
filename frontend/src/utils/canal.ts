@@ -16,6 +16,13 @@ export const ICONOS_CANAL: IconoCanal[] = [
   { nombre: 'two_wheeler', etiqueta: 'Moto' },
   // Rappi: ícono genérico de repartidor; ver el comentario del logo en components/cocina/CanalFranja.tsx
   { nombre: 'delivery_dining', etiqueta: 'Repartidor' },
+  // Sprint 4, HU050: íconos para los canales que crea el administrador
+  { nombre: 'storefront', etiqueta: 'Tienda' },
+  { nombre: 'takeout_dining', etiqueta: 'Para llevar' },
+  { nombre: 'local_shipping', etiqueta: 'Reparto' },
+  { nombre: 'call', etiqueta: 'Teléfono' },
+  { nombre: 'chat', etiqueta: 'Mensajería' },
+  { nombre: 'language', etiqueta: 'Web' },
 ];
 
 // Respaldo para un canal que aún no tiene color o ícono: gris neutro, distinto de los colores del semáforo

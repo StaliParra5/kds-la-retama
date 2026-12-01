@@ -959,6 +959,7 @@ export const ComanderoPage: React.FC = () => {
                 itemsComanda.map((item) => (
                   <div
                     key={item.lineaId}
+                    data-linea-comanda={item.plato.id}
                     data-linea-agotada={lineasAgotadas.has(item.lineaId) || undefined}
                     className={`border rounded-xl p-3 flex flex-col gap-2 shadow-2xs flex-shrink-0 ${
                       lineasAgotadas.has(item.lineaId)

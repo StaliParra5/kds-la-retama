@@ -101,9 +101,14 @@ export const useTiempoReal = ({
       },
     });
     cliente.activate();
-    // HU038 Esc. 1: si la PC pierde la red el navegador lo avisa al instante; no se espera a los latidos
+    // HU038 Esc. 1: si la PC pierde la red el navegador lo avisa al instante; no se espera a los latidos.
+    // Además se cierra el socket: una caída breve puede dejarlo abierto sin que nada lo cierre, y entonces el aviso
+    // quedaría en "Sin conexión" aunque la red volviera. Cerrarlo activa el reintento automático (Esc. 3), que al
+    // conectar vuelve a mostrar "Conectado" y recarga el estado (Esc. 2)
     const alPerderRed = () => {
-      if (activo) setConectado(false);
+      if (!activo) return;
+      setConectado(false);
+      void cliente.forceDisconnect();
     };
     window.addEventListener('offline', alPerderRed);
     return () => {

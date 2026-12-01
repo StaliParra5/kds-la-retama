@@ -1,5 +1,5 @@
 # Utilidades comunes para pruebas de humo contra la API del KDS
-B=http://localhost:8080/api/v1
+B=${KDS_API:-http://localhost:8080/api/v1}
 export PATH="$PATH:/c/Program Files/Docker/Docker/resources/bin"
 
 json() { python -c "import sys,json;d=json.load(sys.stdin);print(eval(sys.argv[1]))" "$1"; }

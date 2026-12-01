@@ -16,6 +16,8 @@ public class ItemCocinaDto {
     private String modificadores;
     private Integer tiempoEstandarMinutos;
     private LocalDateTime horaDisparo;
+    // HU024 Esc. 5: hora de disparo como instante absoluto, para la cuenta regresiva sin depender de la zona horaria
+    private Long horaDisparoEpochMs;
     private LocalDateTime creadoEn;
 
     private Long estacionId;
@@ -77,6 +79,9 @@ public class ItemCocinaDto {
 
     public Integer getTiempoEstandarMinutos() { return tiempoEstandarMinutos; }
     public void setTiempoEstandarMinutos(Integer tiempoEstandarMinutos) { this.tiempoEstandarMinutos = tiempoEstandarMinutos; }
+
+    public Long getHoraDisparoEpochMs() { return horaDisparoEpochMs; }
+    public void setHoraDisparoEpochMs(Long horaDisparoEpochMs) { this.horaDisparoEpochMs = horaDisparoEpochMs; }
 
     public LocalDateTime getHoraDisparo() { return horaDisparo; }
     public void setHoraDisparo(LocalDateTime horaDisparo) { this.horaDisparo = horaDisparo; }

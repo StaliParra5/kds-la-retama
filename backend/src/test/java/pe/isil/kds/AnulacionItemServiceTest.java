@@ -82,7 +82,7 @@ class AnulacionItemServiceTest {
     void setUp() {
         // Se usa el servicio de ciclo de vida real: el estado del pedido se deriva con su misma lógica
         CicloVidaItemService cicloVida = new CicloVidaItemService(
-                detalleRepository, pedidoRepository, usuarioRepository, trazabilidadService, eventPublisher, configuracionCocina);
+                detalleRepository, pedidoRepository, usuarioRepository, trazabilidadService, eventPublisher, configuracionCocina, java.time.Clock.systemDefaultZone());
         service = new AnulacionItemService(detalleRepository, pedidoRepository, usuarioRepository,
                 mermaRepository, trazabilidadService, cicloVida, eventPublisher, ENCODER);
 

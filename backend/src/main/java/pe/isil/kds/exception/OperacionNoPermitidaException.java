@@ -12,6 +12,8 @@ public class OperacionNoPermitidaException extends RuntimeException {
     // HU033: no hay un cambio reciente que deshacer, o ya pasó la ventana para hacerlo
     public static final String RECALL_NO_DISPONIBLE = "RECALL_NO_DISPONIBLE";
     public static final String RECALL_VENCIDO = "RECALL_VENCIDO";
+    // HU027 Esc. 3: no se despacha un pedido al que aún le faltan ítems en cocina
+    public static final String PEDIDO_INCOMPLETO = "PEDIDO_INCOMPLETO";
 
     private final String codigo;
 

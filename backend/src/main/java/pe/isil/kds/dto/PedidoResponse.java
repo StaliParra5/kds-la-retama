@@ -15,6 +15,8 @@ public class PedidoResponse {
     private Integer canalSlaMinutos;
     // Acuse de recibo: hora en que el servidor registró el envío a cocina (HU009 Esc. 1)
     private java.time.LocalDateTime fechaEnvioCocina;
+    // HU027: hora en que se despachó el pedido completo; null mientras siga activo
+    private java.time.LocalDateTime fechaDespacho;
     private Long mesaId;
     private String mesaNumero;
     private String usuarioNombre;
@@ -45,6 +47,8 @@ public class PedidoResponse {
     public String getCanalNombre() { return canalNombre; }
     public void setCanalNombre(String canalNombre) { this.canalNombre = canalNombre; }
 
+    public java.time.LocalDateTime getFechaDespacho() { return fechaDespacho; }
+    public void setFechaDespacho(java.time.LocalDateTime fechaDespacho) { this.fechaDespacho = fechaDespacho; }
     public java.time.LocalDateTime getFechaEnvioCocina() { return fechaEnvioCocina; }
     public void setFechaEnvioCocina(java.time.LocalDateTime fechaEnvioCocina) { this.fechaEnvioCocina = fechaEnvioCocina; }
 
@@ -96,6 +100,8 @@ public class PedidoResponse {
         private String modificadores;
         private Integer tiempoEstandarMinutos;
         private String estadoItem;
+        // HU024: hora en que el ítem debe empezar a cocinarse para terminar junto con el pedido
+        private java.time.LocalDateTime horaDisparo;
 
         public DetalleItemResponse() {}
 
@@ -131,5 +137,8 @@ public class PedidoResponse {
 
         public String getEstadoItem() { return estadoItem; }
         public void setEstadoItem(String estadoItem) { this.estadoItem = estadoItem; }
+
+        public java.time.LocalDateTime getHoraDisparo() { return horaDisparo; }
+        public void setHoraDisparo(java.time.LocalDateTime horaDisparo) { this.horaDisparo = horaDisparo; }
     }
 }

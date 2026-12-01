@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import pe.isil.kds.dto.CanalDto;
+import pe.isil.kds.dto.CrearCanalRequest;
 import pe.isil.kds.model.CanalVenta;
 import pe.isil.kds.repository.CanalVentaRepository;
 import pe.isil.kds.service.CanalService;
@@ -206,5 +207,91 @@ class CanalServiceTest {
         when(canalRepository.save(any(CanalVenta.class))).thenAnswer(i -> i.getArgument(0));
 
         assertEquals("#2563eb", canalService.actualizarApariencia(1L, "#2563eb", "table_restaurant").getColor());
+    }
+
+    // HU050: alta de canales
+    private CrearCanalRequest solicitudCanal(String nombre, String codigo, String color) {
+        CrearCanalRequest r = new CrearCanalRequest();
+        r.setNombre(nombre);
+        r.setCodigo(codigo);
+        r.setSlaObjetivoMinutos(25);
+        r.setUmbralAmbarPorcentaje(70);
+        r.setColor(color);
+        r.setIcono("two_wheeler");
+        return r;
+    }
+
+    @Test
+    @DisplayName("HU050 Esc. 1: El administrador crea un canal activo y se avisa a las pantallas")
+    void crear_CanalValido_QuedaActivo() {
+        when(canalRepository.findByActivoTrueOrderByIdAsc()).thenReturn(List.of(canal(1L, "SALON", "Salón", "#1d4ed8")));
+        when(canalRepository.save(any(CanalVenta.class))).thenAnswer(i -> {
+            CanalVenta c = i.getArgument(0);
+            c.setId(7L);
+            return c;
+        });
+
+        CanalDto dto = canalService.crear(solicitudCanal("  Pedidos Ya ", "pedidosya", "#7e22ce"));
+
+        assertEquals("PEDIDOSYA", dto.getCodigo());
+        assertEquals("Pedidos Ya", dto.getNombre());
+        assertTrue(dto.getActivo());
+        assertFalse(dto.getExterno());
+        assertEquals(70, dto.getUmbralAmbarPorcentaje());
+        verify(eventPublisher).publishEvent(new NotificadorKds.CanalKdsEvent(7L, "PEDIDOSYA"));
+    }
+
+    @Test
+    @DisplayName("HU050 Esc. 2: Sin SLA o con un umbral fuera de 1 % a 99 % el alta se rechaza indicando el campo")
+    void crear_SlaOUmbralInvalido_Rechaza() {
+        CrearCanalRequest sinSla = solicitudCanal("Nuevo", "NUEVO", "#7e22ce");
+        sinSla.setSlaObjetivoMinutos(null);
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> canalService.crear(sinSla))
+                .getMessage().contains("SLA"));
+
+        CrearCanalRequest umbralAlto = solicitudCanal("Nuevo", "NUEVO", "#7e22ce");
+        umbralAlto.setUmbralAmbarPorcentaje(100);
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> canalService.crear(umbralAlto))
+                .getMessage().contains("umbral"));
+        verify(canalRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("HU050 Esc. 3: Nombre o código ya existentes, sin distinguir mayúsculas, se rechazan")
+    void crear_NombreOCodigoRepetido_Rechaza() {
+        when(canalRepository.existsByNombreIgnoreCase("delivery propio")).thenReturn(true);
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> canalService.crear(solicitudCanal("delivery propio", "OTRO", "#7e22ce")))
+                .getMessage().contains("nombre"));
+
+        when(canalRepository.existsByCodigoIgnoreCase("DELIVERY")).thenReturn(true);
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> canalService.crear(solicitudCanal("Otro", "delivery", "#7e22ce")))
+                .getMessage().contains("código"));
+        verify(canalRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("HU050 Esc. 4: Un color parecido al de otro canal activo impide crear el canal")
+    void crear_ColorParecido_Rechaza() {
+        when(canalRepository.findByActivoTrueOrderByIdAsc()).thenReturn(List.of(canal(1L, "SALON", "Salón", "#1d4ed8")));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> canalService.crear(solicitudCanal("Nuevo", "NUEVO", "#1e40af")));
+
+        assertTrue(e.getMessage().contains("Salón"), e.getMessage());
+        verify(canalRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    @DisplayName("HU050 Esc. 5: Un canal agregador se crea como externo")
+    void crear_Agregador_QuedaExterno() {
+        when(canalRepository.findByActivoTrueOrderByIdAsc()).thenReturn(List.of());
+        when(canalRepository.save(any(CanalVenta.class))).thenAnswer(i -> i.getArgument(0));
+        CrearCanalRequest r = solicitudCanal("Glovo", "GLOVO", "#0e7490");
+        r.setExterno(true);
+
+        assertTrue(canalService.crear(r).getExterno());
     }
 }

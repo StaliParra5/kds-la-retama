@@ -14,6 +14,7 @@ import pe.isil.kds.model.*;
 import pe.isil.kds.repository.*;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -57,6 +58,9 @@ public class PedidoService {
     private final TrazabilidadService trazabilidadService;
     private final ApplicationEventPublisher eventPublisher;
     private final AtencionMesaRepository atencionRepository;
+    // Reloj inyectable (hora de envío a cocina, ventanas del día y correlativo)
+    private final Clock reloj;
+    private final SecuenciacionService secuenciacion;
 
     public PedidoService(
             PedidoRepository pedidoRepository,
@@ -66,7 +70,9 @@ public class PedidoService {
             UsuarioRepository usuarioRepository,
             TrazabilidadService trazabilidadService,
             ApplicationEventPublisher eventPublisher,
-            AtencionMesaRepository atencionRepository) {
+            AtencionMesaRepository atencionRepository,
+            Clock reloj,
+            SecuenciacionService secuenciacion) {
         this.pedidoRepository = pedidoRepository;
         this.canalRepository = canalRepository;
         this.mesaRepository = mesaRepository;
@@ -75,6 +81,8 @@ public class PedidoService {
         this.trazabilidadService = trazabilidadService;
         this.eventPublisher = eventPublisher;
         this.atencionRepository = atencionRepository;
+        this.reloj = reloj;
+        this.secuenciacion = secuenciacion;
     }
 
     public static final String CODIGO_MESA_SIN_ATENCION = "MESA_SIN_ATENCION";
@@ -363,7 +371,9 @@ public class PedidoService {
         // dos envíos simultáneos a la misma mesa no pueden tomar el mismo número
         pedido.setNumeroAdicion(atencion != null ? (int) pedidoRepository.countByAtencionId(atencion.getId()) : 0);
         pedido.setEstado(EstadoPedido.ENVIADO);
-        pedido.setFechaEnvioCocina(LocalDateTime.now());
+        pedido.setFechaEnvioCocina(LocalDateTime.now(reloj));
+        // HU028: foto del SLA vigente; el reporte de despacho no cambia si luego se edita el canal
+        pedido.setSlaObjetivoMinutos(canal.getSlaObjetivoMinutos());
 
         BigDecimal totalAcumulado = BigDecimal.ZERO;
 
@@ -401,6 +411,8 @@ public class PedidoService {
         }
 
         pedido.setTotal(totalAcumulado);
+        // HU024: hora de disparo de cada ítem para que todos terminen a la vez; los de espera 0 quedan RECIBIDO
+        secuenciacion.secuenciar(pedido.getItems(), pedido.getFechaEnvioCocina());
         // saveAndFlush: una clave de idempotencia duplicada en paralelo falla aquí (restricción UNIQUE)
         Pedido pedidoGuardado = pedidoRepository.saveAndFlush(pedido);
 
@@ -408,7 +420,8 @@ public class PedidoService {
         trazabilidadService.registrarPedido(pedidoGuardado, null, EstadoPedido.ENVIADO.name(), mozo,
                 externo ? "Pedido externo registrado (" + canal.getNombre() + ")" : "Apertura de comanda");
         for (DetallePedido item : pedidoGuardado.getItems()) {
-            trazabilidadService.registrarItem(item, null, EstadoItem.RECIBIDO.name(), mozo, null);
+            trazabilidadService.registrarItem(item, null, item.getEstadoItem().name(), mozo,
+                    item.getEstadoItem() == EstadoItem.EN_ESPERA ? "Espera para terminar junto con el pedido (disparo programado)" : null);
         }
 
         PedidoResponse response = convertirADto(pedidoGuardado);
@@ -463,7 +476,7 @@ public class PedidoService {
     public List<PedidoResponse> listarExternosRecientes() {
         return pedidoRepository
                 .findByRegistroExternoTrueAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(
-                        LocalDateTime.now().minusHours(HORAS_EXTERNOS_RECIENTES))
+                        LocalDateTime.now(reloj).minusHours(HORAS_EXTERNOS_RECIENTES))
                 .stream().map(this::convertirADto).collect(Collectors.toList());
     }
 
@@ -484,9 +497,9 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public String obtenerSiguienteCorrelativoSugerido() {
         // En transacciones de solo lectura no se consume la secuencia nativa para evitar avances espurios
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
+        LocalDateTime inicioDia = LocalDate.now(reloj).atStartOfDay();
         long sugerido = pedidoRepository.countPedidosDesde(inicioDia) + 1;
-        String fechaStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
+        String fechaStr = LocalDate.now(reloj).format(DateTimeFormatter.ofPattern("yyMMdd"));
         String candidato = String.format("CMD-%s-%04d", fechaStr, sugerido);
         while (pedidoRepository.findByCodigoCorrelativo(candidato).isPresent()) {
             sugerido++;
@@ -506,10 +519,10 @@ public class PedidoService {
             // Ignorar para activar fallback
         }
         if (seqVal == null || seqVal <= 0L) {
-            LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
+            LocalDateTime inicioDia = LocalDate.now(reloj).atStartOfDay();
             seqVal = pedidoRepository.countPedidosDesde(inicioDia) + 1;
         }
-        String fechaStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
+        String fechaStr = LocalDate.now(reloj).format(DateTimeFormatter.ofPattern("yyMMdd"));
         String candidato = String.format("CMD-%s-%04d", fechaStr, seqVal);
         // Garantizar unicidad absoluta ante cualquier colisión histórica
         while (pedidoRepository.findByCodigoCorrelativo(candidato).isPresent()) {
@@ -553,6 +566,7 @@ public class PedidoService {
         dto.setNumeroOrdenExterno(pedido.getNumeroOrdenExterno());
         dto.setCreatedAt(pedido.getCreatedAt());
         dto.setFechaEnvioCocina(pedido.getFechaEnvioCocina());
+        dto.setFechaDespacho(pedido.getFechaDespacho());
 
         if (pedido.getItems() != null) {
             dto.setItems(pedido.getItems().stream().map(item -> {
@@ -568,6 +582,7 @@ public class PedidoService {
                 itemDto.setModificadores(item.getModificadores());
                 itemDto.setTiempoEstandarMinutos(item.getTiempoEstandarMinutos());
                 itemDto.setEstadoItem(item.getEstadoItem().name());
+                itemDto.setHoraDisparo(item.getHoraDisparo());
                 return itemDto;
             }).collect(Collectors.toList()));
         }

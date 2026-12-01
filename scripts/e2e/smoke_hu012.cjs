@@ -125,7 +125,7 @@ const rechaza = async (promesa) => {
 
     // --- Esc.5: el ítem de Fríos pasa a Listo y sale de la cola en tiempo real
     const itemFrios = pedido.data.items.find((i) => i.platoId === causa.id);
-    await http('PATCH', `/items/${itemFrios.id}/estado`, cocFrios, { estadoActual: 'RECIBIDO', estadoDestino: 'EN_PREPARACION' });
+    await http('PATCH', `/items/${itemFrios.id}/estado`, cocFrios, { estadoActual: itemFrios.estadoItem, estadoDestino: 'EN_PREPARACION', inicioAnticipado: true });
     const enPrep = await esperar(page, (itemId) => document.querySelector(`li[data-item="${itemId}"]`)?.innerText.toUpperCase().includes('EN PREPARACIÓN'), itemFrios.id);
     check('El cambio de estado se refleja en la pantalla en tiempo real', enPrep);
     await http('PATCH', `/items/${itemFrios.id}/estado`, cocFrios, { estadoActual: 'EN_PREPARACION', estadoDestino: 'LISTO' });

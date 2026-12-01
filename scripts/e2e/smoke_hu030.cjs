@@ -98,7 +98,7 @@ async function esperarAviso(recibidos, platoId, disponible, ms = LIMITE_MS) {
     await page.waitForSelector(`[data-plato="${plato.id}"]`);
     await sleep(500); // la suscripción a /topic/platos queda activa
     await page.$eval(`[data-plato="${plato.id}"] button[title="Agregar a la comanda"]`, (b) => b.click());
-    check('El plato se agrega a la comanda', await esperar(page, () => document.querySelectorAll('input[placeholder^="Nota de cocina"]').length === 1));
+    check('El plato se agrega a la comanda', await esperar(page, () => document.querySelectorAll('[data-linea-comanda]').length === 1));
 
     // Escenarios 1 y 3: desaparece de la carta y la comanda en curso avisa
     await http('PATCH', `/platos/${plato.id}/disponibilidad`, A, { disponible: false });

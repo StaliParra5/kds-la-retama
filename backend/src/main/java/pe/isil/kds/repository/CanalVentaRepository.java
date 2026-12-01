@@ -13,6 +13,8 @@ import java.util.Optional;
 @Repository
 public interface CanalVentaRepository extends JpaRepository<CanalVenta, Long> {
     Optional<CanalVenta> findByCodigo(String codigo);
+    boolean existsByCodigoIgnoreCase(String codigo);
+    boolean existsByNombreIgnoreCase(String nombre);
     List<CanalVenta> findByActivoTrueOrderByIdAsc();
     List<CanalVenta> findAllByOrderByIdAsc();
 

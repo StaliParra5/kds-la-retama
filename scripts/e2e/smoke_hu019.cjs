@@ -120,6 +120,8 @@ const codigoDe = (plato) => `PLT-${String(plato.id).padStart(3, '0')}`;
     const rPlato = await integrar(desconocido);
     check('Esc.4 un código de plato inexistente se rechaza indicando el ítem y el código', rPlato.status === 400 && /Ítem 2/.test(rPlato.data?.mensaje ?? '') && /PLT-9999/.test(rPlato.data?.mensaje ?? ''), `${rPlato.status} ${rPlato.data?.mensaje}`);
     const modMalo = valido();
+    // Número de orden propio: con el de un pedido ya recibido el servidor responde duplicado (HU034) antes de validar
+    modMalo.numeroOrden = `${numero}-M`;
     modMalo.items[0].modificadores = ['Con helado de vainilla'];
     const rMod = await integrar(modMalo);
     check('Un modificador que no es del plato se rechaza (HU008)', rMod.status === 400 && /Con helado de vainilla/.test(rMod.data?.mensaje ?? ''), `${rMod.status} ${rMod.data?.mensaje}`);

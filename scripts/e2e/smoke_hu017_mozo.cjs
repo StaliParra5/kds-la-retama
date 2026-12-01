@@ -1,7 +1,7 @@
 // Smoke HU017 (mozo): el mozo recibe por WebSocket cada avance de cocina sobre sus ítems, sin recargar.
 // Escucha /topic/pedidos con el token del mozo (el único tópico de pedidos que su rol puede escuchar) y
 // comprueba que cada cambio de un ítem llega en <= 2 s, también cuando el estado del pedido no cambia.
-const { sleep, http, login, stompSuscriptor, vaciarCola, despacharItems } = require('./lib.cjs');
+const { sleep, http, login, stompSuscriptor, vaciarCola, despacharItems, conEstadoVigente } = require('./lib.cjs');
 
 const LIMITE_MS = 2000;
 
@@ -45,7 +45,7 @@ setTimeout(() => {
 
     sub = await stompSuscriptor(['/topic/pedidos'], mozo);
     check('El mozo puede escuchar /topic/pedidos', true);
-    const mover = (itemId, token, de, a) => http('PATCH', `/items/${itemId}/estado`, token, { estadoActual: de, estadoDestino: a });
+    const mover = (itemId, token, de, a) => conEstadoVigente((estadoActual) => http('PATCH', `/items/${itemId}/estado`, token, { estadoActual, estadoDestino: a, inicioAnticipado: true }), de);
 
     // Un pedido de dos ítems (Plancha y Fríos): el estado del pedido solo cambia con el primer avance
     const r = await http('POST', '/pedidos', mozo, {
@@ -77,6 +77,8 @@ setTimeout(() => {
     const ms3 = await esperarMensaje(sub, '/topic/pedidos', deEstePedido, desde);
     check('Se entera de que un ítem quedó listo en 2 s o menos', ms3 !== null && ms3 <= LIMITE_MS, `${ms3} ms`);
 
+    // HU027: el pedido se despacha completo, así que el otro ítem también debe estar listo
+    await mover(itFrios.id, cocFrios, 'EN_PREPARACION', 'LISTO');
     // Avance 4: el expedidor despacha el ítem listo
     const expedidor = await login('login-pin', { username: 'expedidor1', pin: '9012' });
     desde = sub.recibidos['/topic/pedidos'].length;

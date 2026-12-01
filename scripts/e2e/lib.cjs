@@ -1,6 +1,7 @@
 // Utilidades compartidas de las pruebas de humo en Node: API REST, login y cliente STOMP mínimo
-const API = 'http://localhost:8080/api/v1';
-const WS = 'ws://localhost:8080/ws';
+// KDS_API y KDS_WS permiten apuntar a un backend en otro puerto (por defecto, el 8080 del compose)
+const API = process.env.KDS_API || 'http://localhost:8080/api/v1';
+const WS = process.env.KDS_WS || 'ws://localhost:8080/ws';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function http(method, path, token, body) {
@@ -58,6 +59,25 @@ async function vaciarCola(estacionId, tokenCocinero) {
       if (r.status === 200) estado = destino;
     }
   }
+}
+
+// HU024: un ítem puede nacer En espera (su plato es más rápido que otro del pedido) y no en Recibido. Repite la
+// solicitud con el estado vigente que informa el 409, para que la prueba no dependa de los tiempos de los platos.
+async function conEstadoVigente(hacer, estadoActual) {
+  const r = await hacer(estadoActual);
+  const vigente = r.data?.item?.estado;
+  if (r.status === 409 && vigente && vigente !== estadoActual) return hacer(vigente);
+  return r;
+}
+
+// Los canales de prueba (HU050) no se pueden borrar desde la API, y los dejarían en la pantalla de canales de las demás
+// pruebas: se eliminan directo en la base local. Solo borra los que ninguna comanda usa; si falla, no pasa nada.
+function borrarCanalesDePrueba(prefijos) {
+  const filtro = prefijos.map((p) => `codigo LIKE '${p}%'`).join(' OR ');
+  try {
+    require('child_process').execFileSync('docker', ['exec', 'kds-postgres', 'psql', '-U', 'kds_user', '-d', 'kds_db', '-qtAc',
+      `DELETE FROM canales_venta c WHERE (${filtro}) AND NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.canal_id = c.id)`], { stdio: 'ignore' });
+  } catch { /* sin Docker queda desactivado */ }
 }
 
 // Crea un mozo con un PIN libre: las corridas anteriores dejan PIN ocupados, así que se prueba al azar (HU042)
@@ -122,4 +142,4 @@ async function asegurarClaveAdmin(adminToken) {
   return { usuario: 'admin', clave: CLAVE_AUTORIZACION_PRUEBA };
 }
 
-module.exports = { API, WS, sleep, http, login, loginCompleto, activarCanal, stompSuscriptor, vaciarCola, crearMozo, cerrarMesa, despacharItems, asegurarClaveAdmin, CLAVE_AUTORIZACION_PRUEBA };
+module.exports = { borrarCanalesDePrueba, conEstadoVigente, API, WS, sleep, http, login, loginCompleto, activarCanal, stompSuscriptor, vaciarCola, crearMozo, cerrarMesa, despacharItems, asegurarClaveAdmin, CLAVE_AUTORIZACION_PRUEBA };

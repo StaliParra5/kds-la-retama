@@ -1,4 +1,4 @@
-# Pruebas de humo del Sprint 2
+# Pruebas de humo (Sprint 2 al 4)
 
 Pruebas de extremo a extremo contra el stack real (backend en Docker, PostgreSQL y frontend en Vite).
 Complementan los tests unitarios del backend: verifican la API, la base de datos, los WebSockets y las pantallas.
@@ -8,6 +8,13 @@ Complementan los tests unitarios del backend: verifican la API, la base de datos
 - Frontend en desarrollo para las pruebas con navegador: `cd frontend && pnpm dev` (puerto 5173)
 - Google Chrome instalado (o la variable `CHROME_PATH` apuntando al ejecutable)
 - Node 22 o superior (usa `fetch` y `WebSocket` nativos) y Bash (Git Bash en Windows)
+
+## Backend en otro puerto
+Si el 8080 está ocupado, levante el backend en otro puerto y avise a las pruebas y al frontend:
+```bash
+export KDS_API=http://localhost:18080/api/v1 KDS_WS=ws://localhost:18080/ws CHROME_PATH=/ruta/a/chrome
+(cd frontend && KDS_BACKEND_URL=http://localhost:18080 pnpm dev)
+```
 
 ## Ejecución
 ```bash
@@ -38,6 +45,16 @@ Las capturas de pantalla se guardan en el directorio temporal del sistema (o en 
 | `smoke_hu033.cjs` | Deshacer: dentro de la ventana, solo el último cambio, ventana vencida y configurable, despachado no reversible, permisos y reflejo en estación y pase |
 | `smoke_hu015.cjs` | Canal visual: color e ícono por canal, color repetido o parecido al semáforo rechazado, cambio de color en vivo, mismo color en estación y pase, franja visible con el semáforo cambiando |
 | `smoke_hu025.cjs` | Semáforo: umbral fuera de rango, verde/ámbar/rojo, SLA distinto por canal, cambio de SLA en vivo, pase y pedido despachado (dura ~1 min) |
+
+| `smoke_hu050.cjs` | Crear canales: alta válida y disponible, SLA y umbral obligatorios, nombre y código únicos, color distinguible, agregador fuera del comandero y permisos (borra sus canales de prueba) |
+| `smoke_hu024.cjs` | Hora de disparo: el plato rápido espera la diferencia, plato único, mismos tiempos, la cantidad no multiplica y el inicio anticipado exige confirmación |
+| `smoke_hu026_027.cjs` | Pedido listo por completitud, pase con todos los ítems, despacho incompleto rechazado, orden por espera, destino, recall que reabre y despacho con hora |
+| `smoke_hu013_pase.cjs` | Pantalla del pase en Chrome: completitud 1 de 2, botón bloqueado, pedido completo en vivo, confirmación y salida del pase |
+| `smoke_reportes.cjs` | HU028, HU029, HU035 y HU036 contra PostgreSQL real: valores de cada reporte, filtros, rangos inválidos, sin datos, Excel descargable y permisos |
+| `smoke_sprint4_pantallas.cjs` | Chrome: formulario "Nuevo canal", cuenta regresiva en la estación y las cuatro pantallas de reportes con su gráfico y su botón de Excel |
+
+Desde HU024 un plato más rápido que otro del mismo pedido nace **En espera**, y desde HU027 un pedido solo se despacha
+completo: las pruebas que mueven ítems usan `conEstadoVigente` (en `lib.cjs`) o platos del mismo tiempo estándar.
 
 Las suites crean pedidos de prueba en la base local y restauran los cambios de configuración que hacen
 (canales, disponibilidad de platos, estaciones).

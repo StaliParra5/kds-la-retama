@@ -27,6 +27,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     // HU020/HU032: pedidos externos recientes con sus ítems, canal y autor en una sola consulta (sin N+1)
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "canal", "usuario"})
     List<Pedido> findByRegistroExternoTrueAndCreatedAtGreaterThanEqualOrderByCreatedAtDesc(LocalDateTime desde);
+    // HU027: pedidos del pase con sus ítems, canal y mesa en una sola consulta
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "canal", "mesa"})
+    List<Pedido> findByEstadoIn(java.util.Collection<EstadoPedido> estados);
+
     List<Pedido> findByEstadoInOrderByCreatedAtAsc(List<EstadoPedido> estados);
 
     boolean existsByUsuarioId(Long usuarioId);

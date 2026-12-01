@@ -4,7 +4,7 @@ const FRONT = path.resolve(__dirname, '../../frontend');
 const puppeteer = require(path.join(FRONT, 'node_modules/puppeteer-core'));
 
 const BASE = 'http://localhost:5173';
-const API = 'http://localhost:8080/api/v1';
+const API = process.env.KDS_API || 'http://localhost:8080/api/v1';
 const OUT = process.env.E2E_OUT || require('os').tmpdir();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

@@ -441,3 +441,29 @@
   - Frontend: fuentes e íconos locales en `main.tsx` (`@fontsource/inter`, `@fontsource/plus-jakarta-sans`, `material-symbols`); `index.html` sin enlaces a Google; `components/common/IndicadorInternet.tsx` ("Sin internet") en `CocinaPage` y `PasePage`, y aviso en `PedidoExternoPage`; las tres escuchan `/topic/sistema`.
   - Backend: `EstadoInternetService` (comprobación cada 10 s, caída tras 2 fallas), `SistemaController` (`GET /api/v1/sistema/estado`), `ProgramacionConfig` (`@EnableScheduling`), `EstadoSistemaDto`, `/topic/sistema` en `PermisosSuscripcion`, propiedades `kds.internet.*` en `application.yml`.
   - Pruebas: `EstadoInternetServiceTest`, `PermisosSuscripcionTest`; smoke `smoke_hu018.cjs` (bloquea en Chrome todo lo externo y reinicia el contenedor del servidor).
+
+## Fase 7: Sprint 4 - Secuenciación, Pase y Reportes
+
+- [x] **TASK-083 [FULL] [F2] Fundaciones del Sprint 4** — verificada: build y 322 tests en verde, migración V26 aplicada por Flyway en una base nueva
+  - Backend: migración `V26__sprint4.sql` (motivo de anulación por ítem con relleno de lo histórico, `pedidos.fecha_listo`, `despachado_por_id`, SLA guardado en el pedido, índices únicos de canal y de reportes); `ClockConfig` (reloj inyectable en `PedidoService` y `CicloVidaItemService`); Apache POI.
+  - Frontend: Recharts, `components/common/Modal.tsx` compartido, `components/reportes/*`, `utils/descarga.ts`, paleta de gráficos en `kdsTheme`, menú "Reportes" en `TopAppBar`.
+
+- [x] **TASK-084 [FULL] [F2] Crear canales de venta (HU050)** — verificada: `CanalServiceTest`, `smoke_hu050.cjs` y `smoke_sprint4_pantallas.cjs` en OK
+  - Backend: `POST /api/v1/canales` (`CrearCanalRequest`, `CanalService.crear`): nombre y código únicos sin distinguir mayúsculas, SLA y umbral obligatorios, color distinguible (`ColorCanal`), agregador opcional.
+  - Frontend: botón "Nuevo canal" y formulario con vista previa en `AdminCanalesPage`.
+
+- [x] **TASK-085 [FULL] [F2] Hora de disparo de los ítems (HU024, D44)** — verificada: `SecuenciacionServiceTest`, `smoke_hu024.cjs` y cuenta regresiva en `smoke_sprint4_pantallas.cjs`
+  - Backend: `SecuenciacionService` (se aplica al registrar el pedido); `horaDisparoEpochMs` en `ItemCocinaDto`; `horaDisparo` y `fechaDespacho` en `PedidoResponse`.
+  - Frontend: `components/cocina/CuentaRegresiva.tsx` en `CocinaPage`.
+
+- [x] **TASK-086 [FULL] [F2] Pedido listo y despacho por pedido (HU026, HU027, D45)** — verificada: `EstadoPedidoTest`, `CicloVidaItemServiceTest`, `smoke_hu026_027.cjs` y `smoke_hu013_pase.cjs` en OK
+  - Backend: `fecha_listo` al completarse el pedido; `GET /api/v1/pase` (`PaseService`, `PasePedidoDto`); `POST /api/v1/pedidos/{id}/despacho`; el despacho ítem por ítem exige el pedido completo (`PEDIDO_INCOMPLETO`).
+  - Frontend: `PasePage` reescrita (todos los ítems, barra de completitud, confirmación de despacho).
+
+- [x] **TASK-087 [FULL] [F2] Reportes con exportación a Excel (HU028, HU029, HU035, HU036)** — verificada: `ReporteServiceTest`, `smoke_reportes.cjs` (consultas contra PostgreSQL real) y `smoke_sprint4_pantallas.cjs` en OK
+  - Backend: paquete `reporte` (`ReporteController`, `ReporteService`, `ReporteRepository` con SQL agregado, `ExcelReporteWriter`, `RangoReporte`); cuatro endpoints bajo `/api/v1/reportes` con su `/exportar`.
+  - Frontend: `AdminReporteDespachoPage`, `AdminReportePreparacionPage`, `AdminReporteFranjasPage`, `AdminReporteAnulacionesPage` con gráficos Recharts.
+  - Pendiente de validar con el PO: interpretación de HU026 Esc. 4 (adición como pedido aparte, D45) y de HU022 Esc. 3 (sin scheduler, D44).
+  - Ajuste de HU038 (Sprint 4): `api/tiempoReal.ts` cierra el socket al recibir el evento `offline` del navegador. Antes el aviso pasaba a "Sin conexión" pero un socket que sobrevivía a la caída nunca se cerraba y el aviso quedaba pegado aunque la red volviera; ahora el reintento automático lo restaura y recarga el estado. `smoke_hu038.cjs` dejó de ser inestable (5 de 5 corridas y suite completa en OK).
+  - Evidencias (2026-12-01): `scripts/e2e/evidencias_sprint4.cjs` recorre todos los flujos del Sprint 4 en Chrome y contra la API y guarda 63 capturas con su índice en `docs/evidencias-sprint4/` (59 de 59 comprobaciones cumplidas). Al revisarlas se corrigieron dos defectos de interfaz: el botón "Reportes" quedaba tapado por el reloj a 1440 px (el submenú ahora va fuera del contenedor con desplazamiento y el indicador LAN solo se muestra desde 1536 px) y las etiquetas del gráfico de preparación se montaban sobre su leyenda.
+

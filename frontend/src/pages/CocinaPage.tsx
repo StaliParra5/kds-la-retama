@@ -7,6 +7,7 @@
 //   Un ítem En espera antes de su hora pide confirmación (Esc. 3); uno Listo no cambia porque el
 //   despacho se hace en el pase (Esc. 4); uno anulado mientras estaba en pantalla se informa (Esc. 6).
 // Estación (decisión D6): la del JWT del cocinero (terminal vinculada en HU004); el admin elige cualquiera.
+
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import { useRecargaAgrupada, useTiempoReal } from '../api/tiempoReal';
 import { BotonDeshacer } from '../components/cocina/BotonDeshacer';
 import { CanalFranja } from '../components/cocina/CanalFranja';
 import { Cronometro } from '../components/cocina/Cronometro';
+import { CuentaRegresiva } from '../components/cocina/CuentaRegresiva';
 import { TarjetaSemaforo } from '../components/cocina/TarjetaSemaforo';
 import { IndicadorConexion } from '../components/common/IndicadorConexion';
 import { CLAVE_ESTADO_SISTEMA, IndicadorInternet } from '../components/common/IndicadorInternet';
@@ -51,7 +53,9 @@ const horaCorta = (fechaIso: string): string =>
   });
 
 const esperaVigente = (item: ItemCocina, ahora: number): boolean =>
-  item.estado === 'EN_ESPERA' && !!item.horaDisparo && new Date(item.horaDisparo).getTime() > ahora;
+  item.estado === 'EN_ESPERA' &&
+  !!item.horaDisparo &&
+  (item.horaDisparoEpochMs ?? new Date(item.horaDisparo).getTime()) > ahora;
 
 export const CocinaPage: React.FC = () => {
   const { user, estacionId: estacionTerminal } = useAuth();
@@ -692,9 +696,12 @@ export const CocinaPage: React.FC = () => {
                                 </p>
                               )}
                               {item.estado === 'EN_ESPERA' && item.horaDisparo && (
-                                <p className="text-xs font-semibold text-tertiary mt-0.5">
-                                  Disparo a las {horaCorta(item.horaDisparo)}
-                                </p>
+                                <CuentaRegresiva
+                                  disparoMs={
+                                    item.horaDisparoEpochMs ?? new Date(item.horaDisparo).getTime()
+                                  }
+                                  horaTexto={horaCorta(item.horaDisparo)}
+                                />
                               )}
                             </div>
                             <span

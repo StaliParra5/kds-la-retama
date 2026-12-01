@@ -181,7 +181,9 @@ export const ESTILO_ESTADO: Record<EstadoItem, { etiqueta: string; clase: string
 
 // HU021 Esc. 3: a dónde va el pedido. Salón: zona y mesa; para llevar, delivery o agregador: el cliente.
 // Un agregador sin nombre devuelve null: en ese caso lo identifica la línea de su número de orden
-export const destinoPedido = (grupo: GrupoPedido): string | null => {
+export const destinoPedido = (
+  grupo: Pick<GrupoPedido, 'mesaNumero' | 'zonaNombre' | 'clienteNombre'>,
+): string | null => {
   if (grupo.mesaNumero) {
     return grupo.zonaNombre
       ? `${grupo.zonaNombre} · Mesa ${grupo.mesaNumero}`

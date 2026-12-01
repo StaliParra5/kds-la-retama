@@ -3,6 +3,7 @@ package pe.isil.kds.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +11,7 @@ import pe.isil.kds.dto.ActualizarAparienciaCanalRequest;
 import pe.isil.kds.dto.ActualizarSlaRequest;
 import pe.isil.kds.dto.CambiarEstadoCanalRequest;
 import pe.isil.kds.dto.CanalDto;
+import pe.isil.kds.dto.CrearCanalRequest;
 import pe.isil.kds.service.CanalService;
 
 import java.util.List;
@@ -39,6 +41,13 @@ public class CanalController {
     @GetMapping("/todos")
     public ResponseEntity<List<CanalDto>> listarTodosLosCanales() {
         return ResponseEntity.ok(canalService.listarCanales(true));
+    }
+
+    @Operation(summary = "Crear un canal de venta con su SLA, umbral ámbar, color e ícono (HU050, Admin)")
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping
+    public ResponseEntity<CanalDto> crear(@Valid @RequestBody CrearCanalRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(canalService.crear(request));
     }
 
     @Operation(summary = "Activar o desactivar un canal de venta (Admin)")

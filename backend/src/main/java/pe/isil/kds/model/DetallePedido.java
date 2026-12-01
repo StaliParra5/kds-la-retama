@@ -54,7 +54,7 @@ public class DetallePedido {
     @Column(name = "estado_item", nullable = false, length = 30)
     private EstadoItem estadoItem = EstadoItem.RECIBIDO;
 
-    // Hora programada de inicio; la asignará el motor de secuenciación (fuera del Sprint 2)
+    // Hora programada de inicio: la calcula el motor de secuenciación al registrar el pedido (HU024)
     @Column(name = "hora_disparo")
     private LocalDateTime horaDisparo;
 
@@ -66,6 +66,11 @@ public class DetallePedido {
 
     @Column(name = "ultimo_cambio_en")
     private LocalDateTime ultimoCambioEn;
+
+    // HU036: motivo de la anulación (nulo mientras el ítem no esté anulado)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_anulacion", length = 30)
+    private MotivoAnulacion motivoAnulacion;
 
     @Version
     @Column(nullable = false)
@@ -114,6 +119,9 @@ public class DetallePedido {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public MotivoAnulacion getMotivoAnulacion() { return motivoAnulacion; }
+    public void setMotivoAnulacion(MotivoAnulacion motivoAnulacion) { this.motivoAnulacion = motivoAnulacion; }
 
     public EstadoItem getEstadoPrevio() { return estadoPrevio; }
     public void setEstadoPrevio(EstadoItem estadoPrevio) { this.estadoPrevio = estadoPrevio; }

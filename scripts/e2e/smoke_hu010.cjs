@@ -4,7 +4,7 @@ const FRONT = path.resolve(__dirname, '../../frontend');
 const puppeteer = require(path.join(FRONT, 'node_modules/puppeteer-core'));
 
 const BASE = 'http://localhost:5173';
-const API = 'http://localhost:8080/api/v1';
+const API = process.env.KDS_API || 'http://localhost:8080/api/v1';
 const OUT = process.env.E2E_OUT || require('os').tmpdir();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -72,11 +72,12 @@ const clickByText = (page, text) =>
     const addButtons = await page.$$('button[title="Agregar a la comanda"]');
     await addButtons[0].click();
     await sleep(200);
-    await clickByText(page, 'Sin cebolla');
+    // Primer modificador rápido del plato (cada plato tiene los suyos)
+    await page.$eval('[data-linea-comanda] [data-modificadores] button', (b) => b.click());
     await sleep(200);
     await addButtons[0].click();
     await sleep(300);
-    const lineas = await page.$$('input[placeholder^="Nota de cocina"]');
+    const lineas = await page.$$('[data-linea-comanda]');
     check('HU008: mismo plato con modificador distinto genera 2 líneas', lineas.length === 2, `líneas=${lineas.length}`);
     await page.screenshot({ path: path.join(OUT, 'hu010_01_comandero.png') });
 
@@ -93,7 +94,9 @@ const clickByText = (page, text) =>
     await page.goto(`${BASE}/admin/canales`, { waitUntil: 'networkidle0' });
     await sleep(800);
     const switches = await page.$$('button[role="switch"]');
-    check('Admin ve interruptor por canal', switches.length === 3, `switches=${switches.length}`);
+    // Un interruptor por canal del catálogo (incluidos los agregadores como Rappi)
+    const totalCanales = (await (await fetch(`${API}/canales/todos`, { headers: { Authorization: `Bearer ${admin.token}` } })).json()).length;
+    check('Admin ve interruptor por canal', switches.length === totalCanales, `switches=${switches.length} de ${totalCanales}`);
     await page.click('button[aria-label="Desactivar canal Para Llevar"]');
     await sleep(1000);
     const txt = await page.evaluate(() => document.body.innerText);

@@ -13,6 +13,10 @@ import { AdminMesasPage } from './pages/AdminMesasPage';
 import { AdminMiClavePage } from './pages/AdminMiClavePage';
 import { AdminMozosPage } from './pages/AdminMozosPage';
 import { AdminProductosPage } from './pages/AdminProductosPage';
+import { AdminReporteAnulacionesPage } from './pages/AdminReporteAnulacionesPage';
+import { AdminReporteDespachoPage } from './pages/AdminReporteDespachoPage';
+import { AdminReporteFranjasPage } from './pages/AdminReporteFranjasPage';
+import { AdminReportePreparacionPage } from './pages/AdminReportePreparacionPage';
 import { AdminSalonPage } from './pages/AdminSalonPage';
 import { CocinaPage } from './pages/CocinaPage';
 import { ComanderoPage } from './pages/ComanderoPage';
@@ -179,6 +183,38 @@ export default function App() {
               />
 
               {/* HU037: Configuración de Canales y SLA */}
+              <Route
+                path="/admin/reportes/despacho"
+                element={
+                  <ProtectedRoute requiredRole="ADMIN">
+                    <AdminReporteDespachoPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/reportes/preparacion"
+                element={
+                  <ProtectedRoute requiredRole="ADMIN">
+                    <AdminReportePreparacionPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/reportes/franjas"
+                element={
+                  <ProtectedRoute requiredRole="ADMIN">
+                    <AdminReporteFranjasPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/reportes/anulaciones"
+                element={
+                  <ProtectedRoute requiredRole="ADMIN">
+                    <AdminReporteAnulacionesPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/admin/canales"
                 element={

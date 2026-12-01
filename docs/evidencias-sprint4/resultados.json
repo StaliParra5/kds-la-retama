@@ -1,0 +1,525 @@
+[
+  {
+    "seccion": "HU050",
+    "criterio": "Contexto: pantalla de canales con el botón \"Nuevo canal\"",
+    "ok": true,
+    "archivos": [
+      "01-hu050-canales-lista.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 2 · con el formulario vacío no se puede crear el canal",
+    "ok": true,
+    "archivos": [
+      "02-hu050-esc2-formulario-vacio.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 2 · sin SLA el formulario indica el campo que falta",
+    "ok": true,
+    "archivos": [
+      "03-hu050-esc2-sin-sla.png"
+    ],
+    "detalle": "El SLA es obligatorio y debe estar entre 1 y 180 minutos."
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 4 · un color parecido al de otro canal advierte y bloquea el alta",
+    "ok": true,
+    "archivos": [
+      "04-hu050-esc4-color-igual-a-otro-canal.png"
+    ],
+    "detalle": "Es igual o muy parecido al color del canal Rappi."
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 4 · un color parecido al rojo del semáforo también se advierte",
+    "ok": true,
+    "archivos": [
+      "05-hu050-esc4-color-parecido-al-semaforo.png"
+    ],
+    "detalle": "Se parece al rojo del semáforo y podría confundirse con el estado del pedido."
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 4 · con un color que se distingue el formulario permite crear",
+    "ok": true,
+    "archivos": [
+      "06-hu050-esc4-color-valido-vista-previa.png"
+    ],
+    "detalle": "color #4d7c0f"
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 3 · un nombre que ya existe (otra capitalización) se rechaza",
+    "ok": true,
+    "archivos": [
+      "07-hu050-esc3-nombre-duplicado.png"
+    ],
+    "detalle": "Ya existe un canal con el nombre 'DELIVERY PROPIO'."
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 3 · un código que ya existe (otra capitalización) se rechaza",
+    "ok": true,
+    "archivos": [
+      "08-hu050-esc3-codigo-duplicado.png"
+    ],
+    "detalle": "Ya existe un canal con el código 'RAPPI'."
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 1 · el canal se crea activo y aparece en la lista sin recargar (con su aviso de éxito)",
+    "ok": true,
+    "archivos": [
+      "09-hu050-esc1-alta-exitosa.png"
+    ],
+    "detalle": "{\"codigo\":\"PEDIDOSYA_560668\",\"activo\":true,\"sla\":25,\"umbral\":75,\"color\":\"#4d7c0f\"}"
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 5 · el formulario permite marcar el canal como agregador",
+    "ok": true,
+    "archivos": [
+      "10-hu050-esc5-marcar-agregador.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 5 · el agregador queda creado como canal externo",
+    "ok": true,
+    "archivos": [
+      "11-hu050-esc5-agregador-creado.png"
+    ],
+    "detalle": "externo=true"
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Esc. 1 y 5 · el comandero ofrece el canal nuevo y no ofrece el agregador",
+    "ok": true,
+    "archivos": [
+      "12-hu050-comandero-destinos.png"
+    ],
+    "detalle": "destinos: SALON, PARA_LLEVAR, DELIVERY, PEDIDOSYA_560668"
+  },
+  {
+    "seccion": "HU050",
+    "criterio": "Reglas del servidor: canal recibe pedidos, SLA y umbral obligatorios, agregador fuera del comandero, solo ADMIN",
+    "ok": true,
+    "archivos": [
+      "13-hu050-logica-api.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 1 · el plato de 6 min queda En espera con su hora de disparo (+8 min) y cuenta regresiva",
+    "ok": true,
+    "archivos": [
+      "20-hu024-esc1-estacion-del-plato-rapido-en-espera.png"
+    ],
+    "detalle": "Disparo a las 11:54 · en 07:59 · estado EN_ESPERA"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 1 · el plato de 14 min (el más lento) se dispara al instante: queda Recibido, sin espera",
+    "ok": true,
+    "archivos": [
+      "21-hu024-esc1-estacion-del-plato-lento-inmediato.png"
+    ],
+    "detalle": "estado RECIBIDO"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 5 · el ítem en espera se ve con su cuenta regresiva y esta baja sola, sin recargar",
+    "ok": true,
+    "archivos": [
+      "22a-hu024-esc5-cuenta-regresiva-t0.png",
+      "22b-hu024-esc5-cuenta-regresiva-3s-despues.png"
+    ],
+    "detalle": "Disparo a las 11:54 · en 07:56  →  Disparo a las 11:54 · en 07:52"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 4 · con cantidad 3 del plato de 6 min la espera sigue siendo 8 min (no 18)",
+    "ok": true,
+    "archivos": [
+      "23-hu024-esc4-cantidad-no-multiplica.png"
+    ],
+    "detalle": "Disparo a las 11:54 · en 07:59 · +8 min con cantidad 3"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 2 · un pedido con un solo plato se dispara de inmediato (Recibido, sin espera)",
+    "ok": true,
+    "archivos": [
+      "24-hu024-esc2-plato-unico-inmediato.png"
+    ],
+    "detalle": "estado RECIBIDO"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 3 · con platos del mismo tiempo estándar todos se disparan al instante",
+    "ok": true,
+    "archivos": [
+      "25-hu024-esc3-mismos-tiempos-todos-inmediatos.png"
+    ],
+    "detalle": "RECIBIDO, RECIBIDO"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Regla HU014 Esc. 3 · iniciar un ítem antes de su hora pide confirmar el inicio anticipado",
+    "ok": true,
+    "archivos": [
+      "26-hu024-inicio-anticipado-confirmacion.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 5 · al llegar la hora el ítem pasa a \"Disparar ahora\" sin recargar (hora adelantada en la base para no esperar 8 min)",
+    "ok": true,
+    "archivos": [
+      "27a-hu024-disparo-cuenta-casi-en-cero.png",
+      "27b-hu024-disparar-ahora.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Esc. 6 · cambiar el tiempo estándar del plato (6 → 11 min) no altera los pedidos ya registrados",
+    "ok": true,
+    "archivos": [],
+    "detalle": "PUT plato 200; el ítem sigue con estándar 6"
+  },
+  {
+    "seccion": "HU024",
+    "criterio": "Resumen de lógica de los escenarios 1, 2, 3, 4 y 6",
+    "ok": true,
+    "archivos": [
+      "28-hu024-logica-escenarios.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "Contexto: el pase sin pedidos listos",
+    "ok": true,
+    "archivos": [
+      "30-hu027-pase-vacio.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU027 Esc. 1 · el pase muestra el pedido con \"1 de 2 listos\", resalta el ítem que falta y bloquea el despacho",
+    "ok": true,
+    "archivos": [
+      "31-hu027-esc1-pedido-incompleto-item-faltante.png",
+      "31b-hu027-esc1-pase-completo.png"
+    ],
+    "detalle": "hourglass_top 1 de 2 listos · faltan 1"
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU027 Esc. 3 y HU026 Esc. 1 · no se despacha un pedido incompleto y este sigue En preparación",
+    "ok": true,
+    "archivos": [
+      "32-hu027-esc3-logica-despacho-incompleto.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU026 Esc. 2 y 6 · al quedar todos los ítems listos el pedido pasa a Listo y se destaca en el pase sin recargar",
+    "ok": true,
+    "archivos": [
+      "33-hu026-esc2-pedido-completo-listo.png"
+    ],
+    "detalle": "estado LISTO; listo a las 11:46:40 a. m."
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU027 Esc. 5 · el pedido que lleva más tiempo completo aparece primero",
+    "ok": true,
+    "archivos": [
+      "34-hu027-esc5-orden-por-espera-y-esc6-destinos.png"
+    ],
+    "detalle": "orden del pase: CMD-261201-0007 → CMD-261201-0008 → CMD-261201-0009 → CMD-261201-0010"
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU027 Esc. 6 · cada pedido muestra su destino: para llevar (cliente), delivery (cliente y dirección), salón (zona y mesa) y Rappi (número de orden)",
+    "ok": true,
+    "archivos": [
+      "35-hu027-esc6-destino-delivery.png",
+      "36-hu027-esc6-destino-salon-zona-y-mesa.png",
+      "37-hu027-esc6-destino-rappi-numero-de-orden.png"
+    ],
+    "detalle": "salón: Terraza · Mesa 13"
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU026 Esc. 5 · si un ítem vuelve a preparación (recall) el pedido deja de estar completo y no se puede despachar",
+    "ok": true,
+    "archivos": [
+      "38-hu026-esc5-recall-reabre-el-pedido.png"
+    ],
+    "detalle": "estado EN_PREPARACION; 1 de 2 listos"
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU026 Esc. 4 · una adición a la mesa es un pedido nuevo: el original sigue Listo y no vuelve a En preparación (decisión D45)",
+    "ok": true,
+    "archivos": [
+      "39-hu026-esc4-adicion-pedido-original-sigue-listo.png",
+      "39c-hu026-esc4-adicion-es-un-pedido-aparte-en-la-estacion.png",
+      "39b-hu026-esc4-logica-adicion.png"
+    ],
+    "detalle": "original LISTO; adición #1"
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU027 Esc. 2 · \"Confirmar despacho\" pide confirmación antes de registrar la salida",
+    "ok": true,
+    "archivos": [
+      "40-hu027-esc2-confirmar-despacho.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU027 Esc. 2 y 4 · al confirmar, todos los ítems quedan Despachados, el pedido registra hora y expedidor, y sale del pase",
+    "ok": true,
+    "archivos": [
+      "41-hu027-esc4-pedido-despachado-sale-del-pase.png",
+      "42-hu027-esc2-logica-registro-despacho.png"
+    ],
+    "detalle": "expedidor1 · 2026-12-01 11:46:53"
+  },
+  {
+    "seccion": "HU028",
+    "criterio": "Esc. 1 y 3 · promedio de despacho y % dentro del SLA por canal (comparado con el cálculo manual de los datos)",
+    "ok": true,
+    "archivos": [
+      "50-hu028-esc1-3-reporte-despacho-por-canal.png"
+    ],
+    "detalle": "Para llevar, de hace 3 días a ayer (solo pedidos sembrados): promedio 8.3 min (esperado 8.3), 86.7 % en SLA (esperado 86.7)"
+  },
+  {
+    "seccion": "HU028",
+    "criterio": "Esc. 6 · el Excel exportado tiene las mismas columnas y valores que la pantalla",
+    "ok": true,
+    "archivos": [
+      "51-hu028-esc6-excel-despacho-por-canal.png"
+    ],
+    "detalle": "3759 bytes; columnas: Canal | SLA (min) | Pedidos | Promedio de despacho (min) | Dentro del SLA | % dentro del SLA"
+  },
+  {
+    "seccion": "HU028",
+    "criterio": "Esc. 2 · un rango sin pedidos despachados informa que no hay datos",
+    "ok": true,
+    "archivos": [
+      "52-hu028-esc2-sin-datos.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU028",
+    "criterio": "Esc. 4 · una fecha de inicio posterior a la de fin muestra el aviso y no consulta",
+    "ok": true,
+    "archivos": [
+      "53-hu028-esc4-rango-invalido.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU028",
+    "criterio": "Esc. 4 · el servidor también rechaza el rango inválido (400)",
+    "ok": true,
+    "archivos": [],
+    "detalle": "400 La fecha de inicio no puede ser posterior a la fecha de fin."
+  },
+  {
+    "seccion": "HU028",
+    "criterio": "Esc. 5 · solo se cuentan pedidos despachados (los anulados y los activos no entran)",
+    "ok": true,
+    "archivos": [],
+    "detalle": "reporte 30 = base 30"
+  },
+  {
+    "seccion": "HU029",
+    "criterio": "Esc. 1 · se informa el plato y la estación más lentos",
+    "ok": true,
+    "archivos": [
+      "60-hu029-esc1-plato-y-estacion-mas-lentos.png"
+    ],
+    "detalle": "plato más lento: Lomo Saltado (17 min); estación más lenta: Calientes"
+  },
+  {
+    "seccion": "HU029",
+    "criterio": "Esc. 2 y 3 · tiempo real (de En preparación a Listo) frente al estándar, comparado con lo sembrado",
+    "ok": true,
+    "archivos": [],
+    "detalle": "Lomo Saltado: real 17 min, estándar 12 min, 3 ítems (sembrado: 17 min reales)"
+  },
+  {
+    "seccion": "HU029",
+    "criterio": "Esc. 5 · se resalta el plato cuyo tiempo real supera al estándar en más de 20 %; el que no, no",
+    "ok": true,
+    "archivos": [
+      "61-hu029-esc5-platos-resaltados-por-superar-el-20-por-ciento.png"
+    ],
+    "detalle": "resaltados: Lomo Saltado, Tequeños Criollos, Papa a la Huancaína · Lomo Saltado 41.7% · Arroz con Mariscos -7.1% · Tallarín Saltado Criollo 13.6% · Tequeños Criollos 37.5% · Ají de Gallina 5% · Papa a la Huancaína 40% · Causa Limeña -18.7% · Hamburguesa Clásica La Retama -47.2% · Ceviche Clásico -62.4% · Chicha Morada (Jarra 1L) -95%"
+  },
+  {
+    "seccion": "HU029",
+    "criterio": "Esc. 4 · el filtro por estación muestra solo los platos de esa estación",
+    "ok": true,
+    "archivos": [
+      "62-hu029-esc4-filtro-por-estacion-plancha.png"
+    ],
+    "detalle": "filas: Plancha, Plancha, Plancha"
+  },
+  {
+    "seccion": "HU029",
+    "criterio": "Esc. 6 · un rango sin platos preparados informa que no hay datos",
+    "ok": true,
+    "archivos": [
+      "63-hu029-esc6-sin-datos.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU029",
+    "criterio": "Exportación a Excel · mismas columnas y valores que la tabla",
+    "ok": true,
+    "archivos": [
+      "64-hu029-excel-preparacion.png"
+    ],
+    "detalle": "4131 bytes"
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Esc. 1 · se identifican las horas pico (franja con más pedidos marcada en el gráfico y la tabla)",
+    "ok": true,
+    "archivos": [
+      "70-hu035-esc1-horas-pico.png"
+    ],
+    "detalle": "pico: 13:00–13:30 con 12 pedidos"
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Esc. 5 · las 48 franjas de 30 min aparecen siempre, las vacías con 0",
+    "ok": true,
+    "archivos": [],
+    "detalle": "48 franjas; vacías: 41"
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Esc. 3 · al elegir una franja se ve el conteo de pedidos por canal",
+    "ok": true,
+    "archivos": [
+      "71-hu035-esc3-detalle-por-canal-de-la-franja.png"
+    ],
+    "detalle": "FRANJA 13:00–13:30 Para Llevar 8 Delivery propio 3 Rappi 1"
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Esc. 2 · el filtro por día de la semana (Lunes) muestra solo los pedidos de ese día",
+    "ok": true,
+    "archivos": [
+      "72-hu035-esc2-filtro-por-dia.png"
+    ],
+    "detalle": "Lunes: 10 pedidos (base: 10) de 35 en total"
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Esc. 6 · los pedidos anulados no se cuentan",
+    "ok": true,
+    "archivos": [],
+    "detalle": "reporte 35 = pedidos no anulados en la base 35 (anulados: 0)"
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Esc. 4 · una fecha de inicio posterior a la de fin muestra el aviso",
+    "ok": true,
+    "archivos": [
+      "73-hu035-esc4-rango-invalido.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU035",
+    "criterio": "Exportación a Excel · las 48 franjas con sus pedidos",
+    "ok": true,
+    "archivos": [
+      "74-hu035-excel-franjas.png"
+    ],
+    "detalle": "4540 bytes"
+  },
+  {
+    "seccion": "HU036",
+    "criterio": "Esc. 1 y 2 · motivos ordenados por frecuencia y cruzados con el plato (el más frecuente primero)",
+    "ok": true,
+    "archivos": [
+      "80-hu036-esc1-2-motivos-por-frecuencia-y-cruce-con-plato.png"
+    ],
+    "detalle": "motivos: Error de digitación 3 · Cliente se retiró 2 · Plato con defecto 2 · Cliente cambió de opinión 1 · Demora excesiva 1"
+  },
+  {
+    "seccion": "HU036",
+    "criterio": "Esc. 3 · se distingue la anulación (ítem sin iniciar) de la merma (ítem ya iniciado) con su pérdida en soles",
+    "ok": true,
+    "archivos": [],
+    "detalle": "anulaciones 5 (sembradas 5) · mermas 4 (sembradas 4) · pérdida S/ 124"
+  },
+  {
+    "seccion": "HU036",
+    "criterio": "Esc. 5 · al elegir un motivo se ve el detalle: plato, responsable, estado del ítem y hora",
+    "ok": true,
+    "archivos": [
+      "81-hu036-esc5-detalle-del-motivo-plato-con-defecto.png"
+    ],
+    "detalle": "29/11/2026, 13:37:00 | CMD-261201-0034 | 1× Lomo Saltado | Merma | EN_PREPARACION | Angie Valencia | S/ 32.00  //  28/11/2026, 19:57:00 | CMD-261201-0035 | 1× Lomo Saltado | Merma | EN_PREPARACION | Angie Valencia | S/ 32.00"
+  },
+  {
+    "seccion": "HU036",
+    "criterio": "Esc. 4 · un rango sin anulaciones informa que no hay datos",
+    "ok": true,
+    "archivos": [
+      "82-hu036-esc4-sin-datos.png"
+    ],
+    "detalle": ""
+  },
+  {
+    "seccion": "HU036",
+    "criterio": "Esc. 4 · el filtro de fechas acota el resultado (un solo día trae menos que la semana)",
+    "ok": true,
+    "archivos": [],
+    "detalle": "semana: 9 · primer día del rango: 0 · hoy: 0"
+  },
+  {
+    "seccion": "HU036",
+    "criterio": "Esc. 6 · el Excel tiene las mismas columnas y valores que el detalle de la pantalla",
+    "ok": true,
+    "archivos": [
+      "83-hu036-esc6-excel-anulaciones-y-mermas.png"
+    ],
+    "detalle": "4288 bytes; 9 filas"
+  },
+  {
+    "seccion": "Reportes",
+    "criterio": "El menú \"Reportes\" de la barra es visible (no queda tapado por el reloj) y lista los cuatro reportes",
+    "ok": true,
+    "archivos": [
+      "90-menu-reportes-en-la-barra.png"
+    ],
+    "detalle": "local_shipping\nDespacho por canal · timer\nPreparación por plato · schedule\nPedidos por franja · delete_sweep\nAnulaciones y mermas · botón hasta x=1114 (reloj desde x=1151)"
+  }
+]
