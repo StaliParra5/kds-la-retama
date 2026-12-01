@@ -179,6 +179,12 @@ public class CicloVidaItemService {
     // Un pedido está completo cuando ningún ítem vigente sigue en la cola de cocina (recibido, en espera o en preparación)
     private void validarPedidoCompleto(Pedido pedido) {
         long faltan = pedido.getItems().stream().filter(i -> i.getEstadoItem().enColaDeCocina()).count();
+        if (faltan == 0 && AdicionesPedido.hayAdicionPendiente(pedido, pedidoRepository)) {
+            // HU026 Esc. 4: el pedido volvió a En preparación porque la mesa agregó una adición que sigue en cocina
+            throw new OperacionNoPermitidaException("El pedido " + pedido.getCodigoCorrelativo()
+                    + " espera la adición de la mesa, que aún está en cocina. Despáchelo cuando esté lista.",
+                    OperacionNoPermitidaException.PEDIDO_INCOMPLETO);
+        }
         if (faltan > 0) {
             throw new OperacionNoPermitidaException("El pedido " + pedido.getCodigoCorrelativo() + " está incompleto: faltan "
                     + faltan + (faltan == 1 ? " ítem" : " ítems") + " en cocina. Espere a que estén listos para despacharlo.",
@@ -270,7 +276,9 @@ public class CicloVidaItemService {
      */
     public Optional<NotificadorKds.PedidoKdsEvent> actualizarEstadoPedido(Pedido pedido, Usuario usuario) {
         EstadoPedido anterior = pedido.getEstado();
-        EstadoPedido nuevo = EstadoPedido.derivar(pedido.getItems().stream().map(DetallePedido::getEstadoItem).toList());
+        // HU026 Esc. 4: con una adición de la mesa aún en cocina el pedido no pasa a Listo
+        EstadoPedido nuevo = EstadoPedido.derivar(pedido.getItems().stream().map(DetallePedido::getEstadoItem).toList(),
+                AdicionesPedido.hayAdicionPendiente(pedido, pedidoRepository));
         if (nuevo == anterior) {
             return Optional.empty();
         }
@@ -286,6 +294,9 @@ public class CicloVidaItemService {
             pedido.setDespachadoPor(usuario);
         }
         trazabilidadService.registrarPedido(pedido, anterior != null ? anterior.name() : null, nuevo.name(), usuario, null);
+        // HU026 Esc. 4: si este pedido es una adición, los anteriores de la mesa dependen de su estado
+        AdicionesPedido.reevaluarAnteriores(pedido, pedidoRepository, trazabilidadService, LocalDateTime.now(reloj), usuario)
+                .forEach(eventPublisher::publishEvent);
         return Optional.of(new NotificadorKds.PedidoKdsEvent(NotificadorKds.TipoEventoPedido.PEDIDO_ACTUALIZADO,
                 pedido.getId(), pedido.getCodigoCorrelativo(), nuevo.name()));
     }

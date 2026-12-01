@@ -78,7 +78,7 @@
     "archivos": [
       "09-hu050-esc1-alta-exitosa.png"
     ],
-    "detalle": "{\"codigo\":\"PEDIDOSYA_560668\",\"activo\":true,\"sla\":25,\"umbral\":75,\"color\":\"#4d7c0f\"}"
+    "detalle": "{\"codigo\":\"PEDIDOSYA_030945\",\"activo\":true,\"sla\":25,\"umbral\":75,\"color\":\"#4d7c0f\"}"
   },
   {
     "seccion": "HU050",
@@ -105,7 +105,7 @@
     "archivos": [
       "12-hu050-comandero-destinos.png"
     ],
-    "detalle": "destinos: SALON, PARA_LLEVAR, DELIVERY, PEDIDOSYA_560668"
+    "detalle": "destinos: SALON, PARA_LLEVAR, DELIVERY, PEDIDOSYA_030945"
   },
   {
     "seccion": "HU050",
@@ -123,7 +123,7 @@
     "archivos": [
       "20-hu024-esc1-estacion-del-plato-rapido-en-espera.png"
     ],
-    "detalle": "Disparo a las 11:54 · en 07:59 · estado EN_ESPERA"
+    "detalle": "Disparo a las 13:42 · en 07:59 · estado EN_ESPERA"
   },
   {
     "seccion": "HU024",
@@ -142,7 +142,7 @@
       "22a-hu024-esc5-cuenta-regresiva-t0.png",
       "22b-hu024-esc5-cuenta-regresiva-3s-despues.png"
     ],
-    "detalle": "Disparo a las 11:54 · en 07:56  →  Disparo a las 11:54 · en 07:52"
+    "detalle": "Disparo a las 13:42 · en 07:56  →  Disparo a las 13:42 · en 07:53"
   },
   {
     "seccion": "HU024",
@@ -151,7 +151,7 @@
     "archivos": [
       "23-hu024-esc4-cantidad-no-multiplica.png"
     ],
-    "detalle": "Disparo a las 11:54 · en 07:59 · +8 min con cantidad 3"
+    "detalle": "Disparo a las 13:42 · en 07:59 · +8 min con cantidad 3"
   },
   {
     "seccion": "HU024",
@@ -241,7 +241,7 @@
     "archivos": [
       "33-hu026-esc2-pedido-completo-listo.png"
     ],
-    "detalle": "estado LISTO; listo a las 11:46:40 a. m."
+    "detalle": "estado LISTO; listo a las 1:34:28 p. m."
   },
   {
     "seccion": "HU026-027",
@@ -274,14 +274,25 @@
   },
   {
     "seccion": "HU026-027",
-    "criterio": "HU026 Esc. 4 · una adición a la mesa es un pedido nuevo: el original sigue Listo y no vuelve a En preparación (decisión D45)",
+    "criterio": "HU026 Esc. 4 · al agregar un ítem a un pedido Listo, el pedido vuelve a En preparación y no se puede despachar hasta que la adición esté lista",
     "ok": true,
     "archivos": [
-      "39-hu026-esc4-adicion-pedido-original-sigue-listo.png",
-      "39c-hu026-esc4-adicion-es-un-pedido-aparte-en-la-estacion.png",
-      "39b-hu026-esc4-logica-adicion.png"
+      "39-hu026-esc4-pedido-listo-vuelve-a-en-preparacion-por-la-adicion.png",
+      "39a-hu026-esc4-pase-con-el-pedido-retenido.png",
+      "39b-hu026-esc4-la-adicion-es-un-pedido-aparte-en-cocina.png",
+      "39c-hu026-esc4-logica-pedido-retenido.png"
     ],
-    "detalle": "original LISTO; adición #1"
+    "detalle": "hourglass_top Esperando la adición de la mesa (1 ítem en cocina)"
+  },
+  {
+    "seccion": "HU026-027",
+    "criterio": "HU026 Esc. 4 · cuando la adición queda lista, el pedido original vuelve a Listo y ambos se pueden despachar",
+    "ok": true,
+    "archivos": [
+      "39d-hu026-esc4-adicion-lista-el-pedido-vuelve-a-listo.png",
+      "39e-hu026-esc4-logica-adicion-lista.png"
+    ],
+    "detalle": "original LISTO"
   },
   {
     "seccion": "HU026-027",
@@ -300,7 +311,7 @@
       "41-hu027-esc4-pedido-despachado-sale-del-pase.png",
       "42-hu027-esc2-logica-registro-despacho.png"
     ],
-    "detalle": "expedidor1 · 2026-12-01 11:46:53"
+    "detalle": "expedidor1 · 2026-12-01 13:34:43"
   },
   {
     "seccion": "HU028",
@@ -350,7 +361,7 @@
     "criterio": "Esc. 5 · solo se cuentan pedidos despachados (los anulados y los activos no entran)",
     "ok": true,
     "archivos": [],
-    "detalle": "reporte 30 = base 30"
+    "detalle": "reporte 31 = base 31"
   },
   {
     "seccion": "HU029",
@@ -375,7 +386,7 @@
     "archivos": [
       "61-hu029-esc5-platos-resaltados-por-superar-el-20-por-ciento.png"
     ],
-    "detalle": "resaltados: Lomo Saltado, Tequeños Criollos, Papa a la Huancaína · Lomo Saltado 41.7% · Arroz con Mariscos -7.1% · Tallarín Saltado Criollo 13.6% · Tequeños Criollos 37.5% · Ají de Gallina 5% · Papa a la Huancaína 40% · Causa Limeña -18.7% · Hamburguesa Clásica La Retama -47.2% · Ceviche Clásico -62.4% · Chicha Morada (Jarra 1L) -95%"
+    "detalle": "resaltados: Lomo Saltado, Papa a la Huancaína · Lomo Saltado 41.7% · Arroz con Mariscos -7.1% · Tallarín Saltado Criollo 13.6% · Ají de Gallina 5% · Tequeños Criollos -8.3% · Papa a la Huancaína 40% · Causa Limeña -18.7% · Hamburguesa Clásica La Retama -47.2% · Ceviche Clásico -62.4% · Chicha Morada (Jarra 1L) -95%"
   },
   {
     "seccion": "HU029",
@@ -402,23 +413,23 @@
     "archivos": [
       "64-hu029-excel-preparacion.png"
     ],
-    "detalle": "4131 bytes"
+    "detalle": "4135 bytes"
   },
   {
     "seccion": "HU035",
-    "criterio": "Esc. 1 · se identifican las horas pico (franja con más pedidos marcada en el gráfico y la tabla)",
+    "criterio": "Esc. 1 · se identifican las horas pico (franja con más pedidos marcada en el gráfico y la tabla, igual que el cálculo directo en la base)",
     "ok": true,
     "archivos": [
       "70-hu035-esc1-horas-pico.png"
     ],
-    "detalle": "pico: 13:00–13:30 con 12 pedidos"
+    "detalle": "pico: 13:30–14:00 con 14 pedidos"
   },
   {
     "seccion": "HU035",
     "criterio": "Esc. 5 · las 48 franjas de 30 min aparecen siempre, las vacías con 0",
     "ok": true,
     "archivos": [],
-    "detalle": "48 franjas; vacías: 41"
+    "detalle": "48 franjas; vacías: 42"
   },
   {
     "seccion": "HU035",
@@ -461,7 +472,7 @@
     "archivos": [
       "74-hu035-excel-franjas.png"
     ],
-    "detalle": "4540 bytes"
+    "detalle": "4529 bytes"
   },
   {
     "seccion": "HU036",

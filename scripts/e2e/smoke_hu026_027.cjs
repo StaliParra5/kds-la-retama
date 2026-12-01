@@ -1,8 +1,8 @@
 // Smoke E2E HU026 y HU027: pedido listo por completitud, vista de pase y despacho del pedido (API real)
 // Cubre: completitud 1 de 2, despacho incompleto rechazado (pedido e ítem), pedido completo con su hora,
 // orden por espera, destino (cliente y dirección), recall que reabre el pedido, despacho con hora y expedidor,
-// permisos y salida del pase.
-const { sleep, http, login, loginCompleto, despacharItems } = require('./lib.cjs');
+// adición a la mesa (el pedido Listo vuelve a En preparación), permisos y salida del pase.
+const { sleep, http, login, loginCompleto, despacharItems, crearMozo, cerrarMesa } = require('./lib.cjs');
 
 (async () => {
   const results = [];
@@ -80,6 +80,48 @@ const { sleep, http, login, loginCompleto, despacharItems } = require('./lib.cjs
     await listo(d.items[0]);
     const pd = await enPase(d);
     check('HU027 Esc.6 el pase trae el cliente y la dirección del delivery', pd?.items[0]?.clienteNombre === 'Cliente Delivery' && pd.clienteDireccion === 'Av. Prueba 123', `${pd?.items[0]?.clienteNombre} / ${pd?.clienteDireccion}`);
+
+    // --- Esc. 4 de HU026: una adición a la mesa devuelve a En preparación al pedido Listo
+    const sufijo = String(Date.now()).slice(-6);
+    const mozoSalon = await crearMozo(admin, { username: `adic${sufijo}`, nombre: 'Marco', apellido: 'Salas' });
+    const terraza = (await http('GET', '/zonas/todas', admin)).data.find((z) => z.nombre === 'Terraza' && z.activo);
+    await http('PUT', `/mozos/${mozoSalon.id}/zonas`, admin, { zonaIds: [terraza.id] });
+    const tSalon = await login('login-pin', { username: `adic${sufijo}`, pin: mozoSalon.pin });
+    const mesa = (await http('GET', '/zonas', tSalon)).data[0].mesas.find((m) => !m.enAtencion && m.activo);
+    await http('POST', `/mesas/${mesa.id}/atencion`, tSalon, { personas: 2 });
+    const canalSalon = canales.find((c) => c.codigo === 'SALON').id;
+    const crearSalon = async (items) => {
+      const r = await http('POST', '/pedidos', tSalon, { canalId: canalSalon, mesaId: mesa.id, items });
+      if (r.status !== 201) throw new Error(`pedido de salón: ${r.status} ${r.data?.mensaje}`);
+      creados.push(...r.data.items);
+      return r.data;
+    };
+    const original = await crearSalon([{ platoId: platoDe('FRIOS').id, cantidad: 1 }, { platoId: platoDe('PLANCHA').id, cantidad: 1 }]);
+    for (const i of original.items) await listo(i);
+    await sleep(300);
+    check('HU026 Esc.4 el pedido de la mesa está Listo antes de la adición', (await http('GET', `/pedidos/${original.id}`, exp.token)).data.estado === 'LISTO');
+
+    const adicion = await crearSalon([{ platoId: platoDe('FRIOS').id, cantidad: 1 }]);
+    await sleep(300);
+    const reabierto = (await http('GET', `/pedidos/${original.id}`, exp.token)).data;
+    check('HU026 Esc.4 al agregar un ítem el pedido Listo vuelve a En preparación', reabierto.estado === 'EN_PREPARACION', reabierto.estado);
+    const paseOriginal = await enPase(original);
+    check('HU026 Esc.4 el pase lo muestra incompleto e informa el ítem de la adición que falta',
+      paseOriginal && !paseOriginal.completo && paseOriginal.itemsAdicionPendientes === 1 && paseOriginal.fechaListoEpochMs == null,
+      JSON.stringify({ c: paseOriginal?.completo, a: paseOriginal?.itemsAdicionPendientes }));
+    const retenido = await http('POST', `/pedidos/${original.id}/despacho`, exp.token);
+    check('HU026 Esc.4 no se despacha mientras la adición siga en cocina (409 PEDIDO_INCOMPLETO)', retenido.status === 409 && retenido.data?.codigo === 'PEDIDO_INCOMPLETO', `${retenido.status} ${retenido.data?.codigo}`);
+
+    await listo(adicion.items[0]);
+    await sleep(300);
+    const liberado = (await http('GET', `/pedidos/${original.id}`, exp.token)).data;
+    const paseFinal = (await http('GET', '/pase', exp.token)).data;
+    check('HU026 Esc.4 cuando la adición queda lista el pedido vuelve a Listo', liberado.estado === 'LISTO', liberado.estado);
+    check('HU026 Esc.4 el original y la adición quedan completos en el pase', paseFinal.find((q) => q.pedidoId === original.id)?.completo === true && paseFinal.find((q) => q.pedidoId === adicion.id)?.completo === true);
+    const dOriginal = await http('POST', `/pedidos/${original.id}/despacho`, exp.token);
+    const dAdicion = await http('POST', `/pedidos/${adicion.id}/despacho`, exp.token);
+    check('HU026 Esc.4 ambos pedidos se despachan por separado', dOriginal.status === 200 && dAdicion.status === 200, `${dOriginal.status} ${dAdicion.status}`);
+    await cerrarMesa(mesa.id, tSalon, admin);
 
     // --- Permisos
     check('HU027 el cocinero no consulta el pase (403)', (await http('GET', '/pase', cocFrios)).status === 403);

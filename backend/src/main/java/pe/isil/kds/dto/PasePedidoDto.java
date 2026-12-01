@@ -18,4 +18,6 @@ public record PasePedidoDto(
         Long fechaListoEpochMs,
         // HU027 Esc. 6: dirección de un delivery propio
         String clienteDireccion,
+        // HU026 Esc. 4: ítems de adiciones posteriores de la mesa que siguen en cocina; con ellos el pedido no está completo
+        int itemsAdicionPendientes,
         List<ItemCocinaDto> items) {}

@@ -414,24 +414,53 @@ const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.
       recall.status === 200 && qd && !qd.completo && qd.fechaListoEpochMs == null && estadoD === 'EN_PREPARACION', [await foto(pase, '38-hu026-esc5-recall-reabre-el-pedido', { selector: `article[data-pedido="${D_.codigoCorrelativo}"]` })], `estado ${estadoD}; ${qd?.itemsListos} de ${qd?.itemsVigentes} listos`);
     await mover({ id: D_.items[0].id, estacionId: D_.items[0].estacionId }, 'EN_PREPARACION', 'LISTO');
 
-    // HU026 Esc. 4: adición en la misma mesa
+    // HU026 Esc. 4: al agregar un ítem a un pedido Listo, el pedido vuelve a En preparación hasta que la adición esté lista
     await sleep(600);
+    const antesAdicion = (await http('GET', `/pedidos/${C_.id}`, A)).data.estado;
     const adicion = await pedido(sesionSalon.token, { canalId: canal('SALON').id, mesaId: mesa.id, items: [{ platoId: plato('Tequeños').id, cantidad: 1 }] });
-    await sleep(900);
-    const orig = (await http('GET', `/pedidos/${C_.id}`, A)).data;
     const nAdicion = Number(sql(`select numero_adicion from pedidos where id = ${adicion.id}`));
+    const selC = `article[data-pedido="${C_.codigoCorrelativo}"]`;
+    await esperar(pase, (c) => /Esperando la adici/.test(document.querySelector(`article[data-pedido="${c}"] [data-completitud]`)?.innerText ?? ''), C_.codigoCorrelativo, 6000);
+    const orig = (await http('GET', `/pedidos/${C_.id}`, A)).data;
+    const paseC = (await http('GET', '/pase', exp.token)).data.find((q) => q.pedidoId === C_.id);
+    const rechazo = await http('POST', `/pedidos/${C_.id}/despacho`, exp.token);
+    const textoC = await pase.$eval(`${selC} [data-completitud]`, (e) => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
+    const bloqueadoC = await pase.$eval(`[data-despachar-pedido="${C_.id}"]`, (b) => b.disabled).catch(() => false);
+    const listoCSql = sql(`select coalesce(to_char(fecha_listo, 'HH24:MI:SS'), 'vacía') from pedidos where id = ${C_.id}`);
+    const motivoSql = sql(`select estado_origen || ' → ' || estado_destino || ' · ' || coalesce(motivo, '') from transiciones_estado where pedido_id = ${C_.id} and detalle_pedido_id is null order by id desc limit 1`);
     const estCal = await abrir('/cocina', cocinero.CALIENTES);
     await esperar(estCal, (c) => !!document.querySelector(`article[data-pedido="${c}"]`), adicion.codigoCorrelativo, 5000);
-    const fotoAdicion = await foto(estCal, '39c-hu026-esc4-adicion-es-un-pedido-aparte-en-la-estacion', { selector: `article[data-pedido="${adicion.codigoCorrelativo}"]` });
+    const fotoAdicion = await foto(estCal, '39b-hu026-esc4-la-adicion-es-un-pedido-aparte-en-cocina', { selector: `article[data-pedido="${adicion.codigoCorrelativo}"]` });
     await estCal.close();
-    const enPase = (await http('GET', '/pase', exp.token)).data.map((q) => q.codigoPedido);
-    reg(S, 'HU026 Esc. 4 · una adición a la mesa es un pedido nuevo: el original sigue Listo y no vuelve a En preparación (decisión D45)',
-      nAdicion === 1 && orig.estado === 'LISTO' && enPase.includes(C_.codigoCorrelativo) && !enPase.includes(adicion.codigoCorrelativo),
-      [await foto(pase, '39-hu026-esc4-adicion-pedido-original-sigue-listo'), fotoAdicion, await panel('39b-hu026-esc4-logica-adicion', 'HU026 Esc. 4 · adición en la misma mesa', [
-        { ok: nAdicion === 1, texto: 'La comanda posterior en la misma atención es la adición nº 1', dato: `${adicion.codigoCorrelativo} · numero_adicion=${nAdicion}` },
-        { ok: orig.estado === 'LISTO', texto: 'El pedido original no vuelve a En preparación', dato: `${C_.codigoCorrelativo}: ${orig.estado}` },
-        { ok: enPase.includes(C_.codigoCorrelativo) && !enPase.includes(adicion.codigoCorrelativo), texto: 'El original sigue disponible en el pase; la adición aparece cuando tenga ítems listos', dato: `pase: ${enPase.join(', ')}` },
-      ])], `original ${orig.estado}; adición #${nAdicion}`);
+    const fotoRetenido = await foto(pase, '39-hu026-esc4-pedido-listo-vuelve-a-en-preparacion-por-la-adicion', { selector: selC });
+    const fotoPaseRetenido = await foto(pase, '39a-hu026-esc4-pase-con-el-pedido-retenido');
+    const panelRetenido = await panel('39c-hu026-esc4-logica-pedido-retenido', 'HU026 Esc. 4 · adición sobre un pedido Listo', [
+      { ok: antesAdicion === 'LISTO', texto: 'Antes de la adición el pedido de la mesa estaba Listo', dato: `${C_.codigoCorrelativo}: ${antesAdicion}` },
+      { ok: nAdicion === 1, texto: 'La comanda posterior en la misma atención es la adición nº 1', dato: `${adicion.codigoCorrelativo} · numero_adicion=${nAdicion}` },
+      { ok: orig.estado === 'EN_PREPARACION' && listoCSql === 'vacía', texto: 'El pedido vuelve a En preparación y pierde su hora de listo', dato: `estado: ${orig.estado} · fecha_listo: ${listoCSql}` },
+      { ok: /LISTO → EN_PREPARACION/.test(motivoSql), texto: 'El cambio queda en el historial con su motivo', dato: motivoSql },
+      { ok: rechazo.status === 409 && rechazo.data?.codigo === 'PEDIDO_INCOMPLETO', texto: 'No se puede despachar mientras la adición siga en cocina (409 PEDIDO_INCOMPLETO)', dato: `${rechazo.status} ${rechazo.data?.mensaje}` },
+      { ok: paseC && !paseC.completo && paseC.itemsAdicionPendientes === 1, texto: 'El pase informa cuántos ítems de la adición faltan', dato: `completo=${paseC?.completo} · itemsAdicionPendientes=${paseC?.itemsAdicionPendientes}` },
+    ]);
+    reg(S, 'HU026 Esc. 4 · al agregar un ítem a un pedido Listo, el pedido vuelve a En preparación y no se puede despachar hasta que la adición esté lista',
+      antesAdicion === 'LISTO' && nAdicion === 1 && orig.estado === 'EN_PREPARACION' && listoCSql === 'vacía' && rechazo.status === 409 && !!paseC && !paseC.completo && paseC.itemsAdicionPendientes === 1
+        && bloqueadoC && /Esperando la adici/.test(textoC),
+      [fotoRetenido, fotoPaseRetenido, fotoAdicion, panelRetenido], `${textoC}`);
+
+    // Cuando la adición queda lista, el pedido original vuelve a Listo
+    await listo(adicion.items[0]);
+    await esperar(pase, (c) => document.querySelector(`article[data-pedido="${c}"] [data-completitud]`)?.innerText.includes('Pedido completo'), C_.codigoCorrelativo, 6000);
+    await sleep(500);
+    const orig2 = (await http('GET', `/pedidos/${C_.id}`, A)).data;
+    const paseFinal = (await http('GET', '/pase', exp.token)).data;
+    const completoC = paseFinal.find((q) => q.pedidoId === C_.id)?.completo === true;
+    const completoAd = paseFinal.find((q) => q.pedidoId === adicion.id)?.completo === true;
+    reg(S, 'HU026 Esc. 4 · cuando la adición queda lista, el pedido original vuelve a Listo y ambos se pueden despachar',
+      orig2.estado === 'LISTO' && completoC && completoAd,
+      [await foto(pase, '39d-hu026-esc4-adicion-lista-el-pedido-vuelve-a-listo'), await panel('39e-hu026-esc4-logica-adicion-lista', 'HU026 Esc. 4 · la adición queda lista', [
+        { ok: orig2.estado === 'LISTO', texto: 'El pedido original vuelve a Listo', dato: `${C_.codigoCorrelativo}: ${orig2.estado}` },
+        { ok: completoC && completoAd, texto: 'El original y la adición figuran completos en el pase y se despachan por separado', dato: `original completo=${completoC} · adición completa=${completoAd}` },
+      ])], `original ${orig2.estado}`);
 
     // Esc. 2 y 4: confirmar el despacho de A
     await pase.$eval(`[data-despachar-pedido="${A_.id}"]`, (b) => b.click());
@@ -623,12 +652,16 @@ const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.
     await esperar(page, () => !!document.querySelector('[data-tabla-reporte]'), null, 8000);
     const api = (await http('GET', `/reportes/franjas?desde=${R.desde}&hasta=${R.hasta}`, A)).data;
     const pico = api.franjasPico.map((i) => api.franjas[i].etiqueta).join(', ');
-    reg(S, 'Esc. 1 · se identifican las horas pico (franja con más pedidos marcada en el gráfico y la tabla)', api.franjasPico.length > 0 && api.franjasPico.every((i) => api.franjas[i].pedidos === api.maximoPedidos) && /13:00/.test(pico), [await foto(page, '70-hu035-esc1-horas-pico', { completa: true })], `pico: ${pico} con ${api.maximoPedidos} pedidos`);
+    // El pico se compara con una consulta independiente a la base (los pedidos reales de hoy dependen de la hora de la corrida)
+    const picoSql = sql(`with t as (select cast(extract(hour from fecha_envio_cocina) as int) * 2 + cast(extract(minute from fecha_envio_cocina) as int) / 30 as f, count(*) as c from pedidos where estado <> 'ANULADO' and fecha_envio_cocina >= date_trunc('day', now()) - interval '6 days' group by 1) select string_agg(f::text, ',' order by f) from t where c = (select max(c) from t)`);
+    reg(S, 'Esc. 1 · se identifican las horas pico (franja con más pedidos marcada en el gráfico y la tabla, igual que el cálculo directo en la base)', api.franjasPico.length > 0 && api.franjasPico.every((i) => api.franjas[i].pedidos === api.maximoPedidos) && api.franjasPico.join(',') === picoSql, [await foto(page, '70-hu035-esc1-horas-pico', { completa: true })], `pico: ${pico} con ${api.maximoPedidos} pedidos`);
     reg(S, 'Esc. 5 · las 48 franjas de 30 min aparecen siempre, las vacías con 0', api.franjas.length === 48 && api.franjas.some((x) => x.pedidos === 0), [], `${api.franjas.length} franjas; vacías: ${api.franjas.filter((x) => x.pedidos === 0).length}`);
-    await page.evaluate((i) => document.querySelector(`[data-franja="${i}"]`)?.click(), api.franjasPico[0]);
+    // La franja de las 13:00 a las 13:30 es la más rica de los datos sembrados (varios canales)
+    const FRANJA_DETALLE = 26;
+    await page.evaluate((i) => document.querySelector(`[data-franja="${i}"]`)?.click(), FRANJA_DETALLE);
     await sleep(500);
     const detalle = await page.$eval('[data-detalle-franja]', (d) => d.innerText.replace(/\s+/g, ' ')).catch(() => '');
-    const porCanal = api.franjas[api.franjasPico[0]].porCanal;
+    const porCanal = api.franjas[FRANJA_DETALLE].porCanal;
     reg(S, 'Esc. 3 · al elegir una franja se ve el conteo de pedidos por canal', porCanal.length >= 2 && porCanal.every((c) => detalle.includes(c.canalNombre)), [await foto(page, '71-hu035-esc3-detalle-por-canal-de-la-franja', { selector: '[data-detalle-franja]' })], detalle);
     const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
     const diaSemana = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getDay() === 0 ? 7 : d.getDay(); };

@@ -42,4 +42,19 @@ class EstadoPedidoTest {
         assertEquals(EstadoPedido.EN_PREPARACION, EstadoPedido.derivar(
                 List.of(EstadoItem.LISTO, EstadoItem.EN_PREPARACION)));
     }
+
+    @Test
+    @DisplayName("HU026 Esc. 4: con una adición pendiente de la mesa el pedido con todo listo sigue En preparación")
+    void adicionPendienteRetieneElPedido() {
+        assertEquals(EstadoPedido.EN_PREPARACION, EstadoPedido.derivar(
+                List.of(EstadoItem.LISTO, EstadoItem.LISTO), true));
+        assertEquals(EstadoPedido.LISTO, EstadoPedido.derivar(List.of(EstadoItem.LISTO, EstadoItem.LISTO), false));
+    }
+
+    @Test
+    @DisplayName("La adición pendiente no cambia el estado de un pedido ya despachado ni de uno con ítems en cocina")
+    void adicionPendienteNoAfectaOtrosEstados() {
+        assertEquals(EstadoPedido.DESPACHADO, EstadoPedido.derivar(List.of(EstadoItem.DESPACHADO), true));
+        assertEquals(EstadoPedido.EN_PREPARACION, EstadoPedido.derivar(List.of(EstadoItem.LISTO, EstadoItem.EN_PREPARACION), true));
+    }
 }

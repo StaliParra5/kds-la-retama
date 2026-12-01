@@ -424,6 +424,12 @@ public class PedidoService {
                     item.getEstadoItem() == EstadoItem.EN_ESPERA ? "Espera para terminar junto con el pedido (disparo programado)" : null);
         }
 
+        // HU026 Esc. 4: una adición hace que los pedidos Listos anteriores de la mesa vuelvan a En preparación
+        if (pedidoGuardado.getNumeroAdicion() != null && pedidoGuardado.getNumeroAdicion() > 0) {
+            AdicionesPedido.reevaluarAnteriores(pedidoGuardado, pedidoRepository, trazabilidadService,
+                    LocalDateTime.now(reloj), mozo).forEach(eventPublisher::publishEvent);
+        }
+
         PedidoResponse response = convertirADto(pedidoGuardado);
 
         // HU011: cada ítem viaja solo al tópico de su estación; se publica tras el commit

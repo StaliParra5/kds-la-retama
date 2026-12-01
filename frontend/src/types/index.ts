@@ -259,5 +259,7 @@ export interface PasePedido {
   // Instante en que el pedido quedó completo; null mientras le falten ítems
   fechaListoEpochMs?: number | null;
   clienteDireccion?: string | null;
+  // HU026 Esc. 4: ítems de adiciones posteriores de la mesa que siguen en cocina
+  itemsAdicionPendientes?: number;
   items: ItemCocina[];
 }

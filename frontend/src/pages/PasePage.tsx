@@ -218,6 +218,9 @@ const TarjetaPase: React.FC<{
   // Los datos del pedido viajan en cada ítem; todos los de un pedido comparten canal, mesa y cliente
   const base: ItemCocina = pedido.items[0];
   const faltan = pedido.itemsVigentes - pedido.itemsListos;
+  // HU026 Esc. 4: con todos sus ítems listos, el pedido espera una adición de la mesa que sigue en cocina
+  const esperaAdicion =
+    !pedido.completo && faltan === 0 && (pedido.itemsAdicionPendientes ?? 0) > 0;
   const destino = destinoPedido(base);
   const porcentaje =
     pedido.itemsVigentes > 0 ? (pedido.itemsListos / pedido.itemsVigentes) * 100 : 0;
@@ -285,7 +288,9 @@ const TarjetaPase: React.FC<{
           </span>
           {pedido.completo
             ? 'Pedido completo'
-            : `${pedido.itemsListos} de ${pedido.itemsVigentes} listos · faltan ${faltan}`}
+            : esperaAdicion
+              ? `Esperando la adición de la mesa (${pedido.itemsAdicionPendientes} ${pedido.itemsAdicionPendientes === 1 ? 'ítem' : 'ítems'} en cocina)`
+              : `${pedido.itemsListos} de ${pedido.itemsVigentes} listos · faltan ${faltan}`}
         </p>
         <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
           <div

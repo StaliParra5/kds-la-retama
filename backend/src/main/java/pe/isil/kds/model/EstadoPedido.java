@@ -19,6 +19,14 @@ public enum EstadoPedido {
      * todos listos o despachados → LISTO; alguno iniciado → EN_PREPARACION; si no, ENVIADO.
      */
     public static EstadoPedido derivar(Collection<EstadoItem> estadosItems) {
+        return derivar(estadosItems, false);
+    }
+
+    /**
+     * Igual que {@link #derivar(Collection)}, pero con una adición posterior de la mesa aún en cocina (HU026 Esc. 4): el
+     * pedido no pasa a Listo y sigue En preparación hasta que la adición esté lista.
+     */
+    public static EstadoPedido derivar(Collection<EstadoItem> estadosItems, boolean adicionPendiente) {
         if (estadosItems.isEmpty()) {
             return ENVIADO;
         }
@@ -30,7 +38,7 @@ public enum EstadoPedido {
             return DESPACHADO;
         }
         if (vigentes.stream().allMatch(e -> e == EstadoItem.LISTO || e == EstadoItem.DESPACHADO)) {
-            return LISTO;
+            return adicionPendiente ? EN_PREPARACION : LISTO;
         }
         boolean algunoIniciado = vigentes.stream().anyMatch(e ->
                 e == EstadoItem.EN_PREPARACION || e == EstadoItem.LISTO || e == EstadoItem.DESPACHADO);

@@ -497,4 +497,59 @@ class CicloVidaItemServiceTest {
     void despacharPedido_CocineroDenegado() {
         assertThrows(AccessDeniedException.class, () -> service.despacharPedido(99L, cocineroPlancha));
     }
+
+    @Test
+    @DisplayName("HU026 Esc. 4: un pedido con todo listo no se despacha mientras una adición de la mesa siga en cocina")
+    void despacharConAdicionPendiente_Rechaza() {
+        lomo.setEstadoItem(EstadoItem.LISTO);
+        causa.setEstadoItem(EstadoItem.LISTO);
+        AtencionMesa atencion = new AtencionMesa();
+        atencion.setId(5L);
+        pedido.setAtencion(atencion);
+        pedido.setNumeroAdicion(0);
+        pedido.setEstado(EstadoPedido.EN_PREPARACION);
+        Pedido adicion = new Pedido();
+        adicion.setNumeroAdicion(1);
+        adicion.setEstado(EstadoPedido.ENVIADO);
+        when(pedidoRepository.findByAtencionIdOrderByCreatedAtAsc(5L)).thenReturn(java.util.List.of(pedido, adicion));
+
+        OperacionNoPermitidaException ex = assertThrows(OperacionNoPermitidaException.class,
+                () -> service.despacharPedido(99L, expedidor));
+
+        assertEquals(OperacionNoPermitidaException.PEDIDO_INCOMPLETO, ex.getCodigo());
+        assertTrue(ex.getMessage().contains("adición"), ex.getMessage());
+        assertEquals(EstadoItem.LISTO, lomo.getEstadoItem());
+    }
+
+    @Test
+    @DisplayName("HU026 Esc. 4: al quedar lista la última adición el pedido original vuelve a Listo")
+    void adicionLista_PedidoOriginalVuelveAListo() {
+        AtencionMesa atencion = new AtencionMesa();
+        atencion.setId(5L);
+        pedido.setAtencion(atencion);
+        pedido.setNumeroAdicion(0);
+        lomo.setEstadoItem(EstadoItem.LISTO);
+        causa.setEstadoItem(EstadoItem.LISTO);
+        pedido.setEstado(EstadoPedido.EN_PREPARACION);
+        Pedido adicion = new Pedido();
+        adicion.setId(100L);
+        adicion.setCodigoCorrelativo("CMD-ADIC");
+        adicion.setAtencion(atencion);
+        adicion.setNumeroAdicion(1);
+        adicion.setEstado(EstadoPedido.EN_PREPARACION);
+        DetallePedido platoAdicion = item(20L, "Tequeños", lomo.getEstacion());
+        platoAdicion.setEstadoItem(EstadoItem.EN_PREPARACION);
+        adicion.addItem(platoAdicion);
+        when(pedidoRepository.findByAtencionIdOrderByCreatedAtAsc(5L)).thenReturn(java.util.List.of(pedido, adicion));
+
+        service.actualizarEstadoPedido(adicion, null);
+        assertEquals(EstadoPedido.EN_PREPARACION, pedido.getEstado(), "la adición sigue en cocina");
+
+        platoAdicion.setEstadoItem(EstadoItem.LISTO);
+        service.actualizarEstadoPedido(adicion, null);
+
+        assertEquals(EstadoPedido.LISTO, adicion.getEstado());
+        assertEquals(EstadoPedido.LISTO, pedido.getEstado());
+        assertNotNull(pedido.getFechaListo());
+    }
 }

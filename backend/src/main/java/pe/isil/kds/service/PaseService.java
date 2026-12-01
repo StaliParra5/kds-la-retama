@@ -30,11 +30,14 @@ public class PaseService {
 
     @Transactional(readOnly = true)
     public List<PasePedidoDto> listar() {
-        return pedidoRepository.findByEstadoIn(List.of(EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO)).stream()
+        List<Pedido> enPase = pedidoRepository.findByEstadoIn(List.of(EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO)).stream()
                 .filter(p -> p.getItems().stream().anyMatch(i -> i.getEstadoItem() == EstadoItem.LISTO))
                 .sorted(ORDEN)
-                .map(PaseService::aDto)
                 .toList();
+        // Adiciones de las mesas del pase, en una sola consulta (sin una por pedido)
+        List<Long> atenciones = enPase.stream().filter(p -> p.getAtencion() != null).map(p -> p.getAtencion().getId()).distinct().toList();
+        List<Pedido> deLasMesas = atenciones.isEmpty() ? List.of() : pedidoRepository.findByAtencionIdIn(atenciones);
+        return enPase.stream().map(p -> aDto(p, itemsAdicionPendientes(p, deLasMesas))).toList();
     }
 
     private static final Comparator<Pedido> ORDEN = Comparator
@@ -43,7 +46,21 @@ public class PaseService {
                     ? p.getFechaListo() : p.getFechaEnvioCocina(), Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(Pedido::getId);
 
-    static PasePedidoDto aDto(Pedido pedido) {
+    // HU026 Esc. 4: ítems en cocina de las adiciones posteriores de la misma atención
+    static int itemsAdicionPendientes(Pedido pedido, List<Pedido> deLasMesas) {
+        if (pedido.getAtencion() == null) {
+            return 0;
+        }
+        int numero = pedido.getNumeroAdicion() != null ? pedido.getNumeroAdicion() : 0;
+        return (int) deLasMesas.stream()
+                .filter(o -> o.getAtencion() != null && o.getAtencion().getId().equals(pedido.getAtencion().getId()))
+                .filter(o -> o.getNumeroAdicion() != null && o.getNumeroAdicion() > numero)
+                .flatMap(o -> o.getItems().stream())
+                .filter(i -> i.getEstadoItem().enColaDeCocina())
+                .count();
+    }
+
+    static PasePedidoDto aDto(Pedido pedido, int itemsAdicionPendientes) {
         List<DetallePedido> vigentes = pedido.getItems().stream()
                 .filter(i -> i.getEstadoItem() != EstadoItem.ANULADO)
                 .sorted(Comparator.comparing(DetallePedido::getId))
@@ -61,6 +78,7 @@ public class PaseService {
                 completo && pedido.getFechaListo() != null
                         ? pedido.getFechaListo().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() : null,
                 pedido.getClienteDireccion(),
+                itemsAdicionPendientes,
                 items);
     }
 }
