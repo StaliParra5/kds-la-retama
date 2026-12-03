@@ -32,7 +32,7 @@ export const IndicadorInternet: FC = () => {
     <span
       role="status"
       data-internet="sin-internet"
-      title="La cocina sigue funcionando. Los pedidos de canales externos no llegan: regístrelos a mano."
+      title="La cocina sigue funcionando. Los pedidos de plataformas de reparto no llegan: regístrelos a mano."
       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border whitespace-nowrap bg-tertiary/10 text-tertiary border-tertiary/40"
     >
       <span className="material-symbols-outlined text-[14px]">cloud_off</span>

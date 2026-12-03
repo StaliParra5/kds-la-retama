@@ -1,5 +1,5 @@
 // Ventana para deshacer cambios de estado en cocina (HU033 Esc. 4, decisión D41).
-// Va dentro de Administración > Estaciones para no sumar otra pestaña a la barra superior.
+// Ubicada en Administración > Configuración junto con las demás reglas operativas de cocina.
 // Rango 5 a 120 segundos; el servidor vuelve a validar.
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ export const VentanaRecallConfig: FC = () => {
   const [valor, setValor] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
 
-  const { data } = useQuery<{ ventanaRecallSegundos: number }>({
+  const { data } = useQuery<{ ventanaRecallSegundos: number; secuenciacionActiva: boolean }>({
     queryKey: ['configuracion-cocina'],
     queryFn: async () => (await apiClient.get('/configuracion/cocina')).data,
   });

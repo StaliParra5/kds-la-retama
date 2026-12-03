@@ -177,7 +177,7 @@ export const SeleccionDestino: React.FC<Props> = ({ canales, onElegir }) => {
                   </span>
                   <span className="font-headline font-extrabold text-base">{canal.nombre}</span>
                   <span className="text-[11px] font-semibold text-on-surface-variant">
-                    SLA {canal.slaObjetivoMinutos} min
+                    Objetivo {canal.slaObjetivoMinutos} min
                   </span>
                 </button>
               );

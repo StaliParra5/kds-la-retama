@@ -65,11 +65,12 @@ public class CanalService {
             throw new IllegalArgumentException("El código del canal es obligatorio.");
         }
         if (request.getSlaObjetivoMinutos() == null || request.getSlaObjetivoMinutos() <= 0) {
-            throw new IllegalArgumentException("El SLA objetivo debe ser mayor a 0 minutos.");
+            // Lenguaje formal de restaurante en mensajes al administrador.
+            throw new IllegalArgumentException("El tiempo objetivo debe ser mayor a 0 minutos.");
         }
         Integer umbral = request.getUmbralAmbarPorcentaje();
         if (umbral == null || umbral < 1 || umbral > 99) {
-            throw new IllegalArgumentException("El umbral ámbar debe estar entre 1 % y 99 % del SLA.");
+            throw new IllegalArgumentException("El umbral ámbar debe estar entre 1 % y 99 % del tiempo objetivo.");
         }
         if (canalRepository.existsByNombreIgnoreCase(nombre)) {
             throw new IllegalArgumentException("Ya existe un canal con el nombre '" + nombre + "'.");
@@ -120,10 +121,10 @@ public class CanalService {
     @Transactional
     public CanalDto actualizarSla(Long canalId, Integer nuevoSla, Integer umbralAmbarPorcentaje) {
         if (nuevoSla == null || nuevoSla <= 0) {
-            throw new IllegalArgumentException("El SLA objetivo debe ser mayor a 0 minutos.");
+            throw new IllegalArgumentException("El tiempo objetivo debe ser mayor a 0 minutos.");
         }
         if (umbralAmbarPorcentaje != null && (umbralAmbarPorcentaje < 1 || umbralAmbarPorcentaje > 99)) {
-            throw new IllegalArgumentException("El umbral ámbar debe estar entre 1 % y 99 % del SLA.");
+            throw new IllegalArgumentException("El umbral ámbar debe estar entre 1 % y 99 % del tiempo objetivo.");
         }
 
         CanalVenta canal = buscar(canalId);

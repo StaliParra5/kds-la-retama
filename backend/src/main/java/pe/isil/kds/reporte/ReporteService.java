@@ -49,7 +49,20 @@ public class ReporteService {
     @Transactional(readOnly = true)
     public DespachoCanalDto despachoPorCanal(String desdeTexto, String hastaTexto) {
         RangoReporte r = rango(desdeTexto, hastaTexto);
-        return calcularDespacho(r, repositorio.despachoPorCanal(r.inicio(), r.fin()));
+        List<DespachoCanalFila> filas = repositorio.despachoPorCanal(r.inicio(), r.fin());
+        DespachoCanalDto base = calcularDespacho(r, filas);
+        if (base.sinDatos()) {
+            return base;
+        }
+        List<ContrasteFila> porDia = repositorio.contrasteDespacho(r.inicio(), r.fin(), DimensionContraste.DIA_SEMANA);
+        List<ContrasteFila> porTurno = repositorio.contrasteDespacho(r.inicio(), r.fin(), DimensionContraste.TURNO);
+        double sumaReal = filas.stream().mapToDouble(f -> f.promedioMin() * f.pedidos()).sum();
+        // Usa el objetivo histórico guardado en cada pedido (porDia) para mantener coherencia con dentroSla y contraste.
+        double sumaObj = porDia.stream().mapToDouble(ContrasteFila::sumaObjetivo).sum();
+        int cumplen = filas.stream().mapToInt(DespachoCanalFila::dentroSla).sum();
+        MacroResumen macro = ReporteContrasteService.resumenMacroTiempo(base.totalPedidos(), sumaReal, sumaObj, cumplen, porDia, porTurno);
+        return new DespachoCanalDto(base.desde(), base.hasta(), false, null, base.totalPedidos(),
+                base.promedioGlobalMin(), base.porcentajeSlaGlobal(), base.canales(), macro);
     }
 
     static DespachoCanalDto calcularDespacho(RangoReporte r, List<DespachoCanalFila> filas) {
@@ -70,8 +83,9 @@ public class ReporteService {
     public TablaReporte tabla(DespachoCanalDto d) {
         List<List<Object>> filas = d.canales().stream().map(c -> List.<Object>of(
                 c.canalNombre(), c.slaMinutos(), c.pedidos(), c.promedioMin(), c.dentroSla(), c.porcentajeSla())).toList();
+        // Lenguaje gastronómico formal en lugar de siglas técnicas ("SLA") para exportación a gerencia.
         return new TablaReporte("Despacho por canal", "despacho-por-canal",
-                List.of("Canal", "SLA (min)", "Pedidos", "Promedio de despacho (min)", "Dentro del SLA", "% dentro del SLA"), filas);
+                List.of("Canal", "Tiempo objetivo (min)", "Pedidos", "Promedio de despacho (min)", "A tiempo", "% a tiempo"), filas);
     }
 
     // ---------------------------------------------------------------- HU029
@@ -79,7 +93,20 @@ public class ReporteService {
     @Transactional(readOnly = true)
     public PreparacionDto preparacion(String desdeTexto, String hastaTexto, Long estacionId) {
         RangoReporte r = rango(desdeTexto, hastaTexto);
-        return calcularPreparacion(r, repositorio.preparacion(r.inicio(), r.fin(), estacionId));
+        List<PreparacionFila> filas = repositorio.preparacion(r.inicio(), r.fin(), estacionId);
+        PreparacionDto base = calcularPreparacion(r, filas);
+        if (base.sinDatos()) {
+            return base;
+        }
+        List<ContrasteFila> porDia = repositorio.contrastePreparacion(r.inicio(), r.fin(), estacionId, DimensionContraste.DIA_SEMANA);
+        List<ContrasteFila> porTurno = repositorio.contrastePreparacion(r.inicio(), r.fin(), estacionId, DimensionContraste.TURNO);
+        int totalPlatos = filas.stream().mapToInt(PreparacionFila::items).sum();
+        double sumaReal = filas.stream().mapToDouble(f -> f.realMin() * f.items()).sum();
+        double sumaObj = filas.stream().mapToDouble(f -> f.estandarMin() * f.items()).sum();
+        int cumplen = filas.stream().mapToInt(PreparacionFila::dentroEstandar).sum();
+        MacroResumen macro = ReporteContrasteService.resumenMacroTiempo(totalPlatos, sumaReal, sumaObj, cumplen, porDia, porTurno);
+        return new PreparacionDto(base.desde(), base.hasta(), false, null, base.platoMasLento(),
+                base.estacionMasLenta(), base.platos(), base.estaciones(), macro);
     }
 
     static PreparacionDto calcularPreparacion(RangoReporte r, List<PreparacionFila> filas) {
@@ -87,13 +114,14 @@ public class ReporteService {
             return new PreparacionDto(r.desde(), r.hasta(), true,
                     "No hay platos preparados en el rango seleccionado.", null, null, List.of(), List.of());
         }
-        // Más lento primero: el mayor tiempo real encabeza la tabla (Esc. 1)
+        // Prioriza los platos con mayor porcentaje de desviación para evidenciar cuellos de botella arriba de la tabla.
         List<FilaPreparacion> platos = filas.stream().map(f -> {
             double desviacion = f.estandarMin() > 0 ? (f.realMin() - f.estandarMin()) / f.estandarMin() * 100.0 : 0;
             return new FilaPreparacion(f.platoId(), f.plato(), f.estacionId(), f.estacion(), f.items(),
                     redondear(f.realMin()), redondear(f.estandarMin()), redondear(desviacion),
-                    desviacion > UMBRAL_DESVIACION_PCT);
-        }).sorted(Comparator.comparingDouble(FilaPreparacion::realMin).reversed()
+                    desviacion > UMBRAL_DESVIACION_PCT, f.dentroEstandar());
+        }).sorted(Comparator.comparingDouble(FilaPreparacion::desviacionPct).reversed()
+                .thenComparing(Comparator.comparingDouble(FilaPreparacion::realMin).reversed())
                 .thenComparing(FilaPreparacion::plato)).toList();
 
         Map<Long, List<PreparacionFila>> porEstacion = filas.stream()
@@ -105,15 +133,21 @@ public class ReporteService {
         }).sorted(Comparator.comparingDouble(FilaEstacion::realMin).reversed()
                 .thenComparing(FilaEstacion::estacion)).toList();
 
-        return new PreparacionDto(r.desde(), r.hasta(), false, null, platos.get(0), estaciones.get(0), platos, estaciones);
+        int totalItems = filas.stream().mapToInt(PreparacionFila::items).sum();
+        double sumaReal = filas.stream().mapToDouble(f -> f.realMin() * f.items()).sum();
+        double sumaObj = filas.stream().mapToDouble(f -> f.estandarMin() * f.items()).sum();
+        int cumplen = filas.stream().mapToInt(PreparacionFila::dentroEstandar).sum();
+        MacroResumen macroFallback = ReporteContrasteService.resumenMacroTiempo(totalItems, sumaReal, sumaObj, cumplen, List.of(), List.of());
+        return new PreparacionDto(r.desde(), r.hasta(), false, null, platos.get(0), estaciones.get(0), platos, estaciones, macroFallback);
     }
 
     public TablaReporte tabla(PreparacionDto d) {
         List<List<Object>> filas = d.platos().stream().map(p -> List.<Object>of(
                 p.plato(), p.estacion(), p.items(), p.estandarMin(), p.realMin(), p.desviacionPct(),
                 p.superaEstandar() ? "Supera el estándar" : "Dentro del estándar")).toList();
+        // Usa "Platos" en lugar del tecnicismo "Ítems" en los encabezados exportados.
         return new TablaReporte("Preparación", "preparacion-por-plato",
-                List.of("Plato", "Estación", "Ítems", "Estándar (min)", "Real promedio (min)", "Desviación (%)", "Estado"), filas);
+                List.of("Plato", "Estación", "Platos", "Estándar (min)", "Real promedio (min)", "Desviación (%)", "Estado"), filas);
     }
 
     // ---------------------------------------------------------------- HU035
@@ -124,7 +158,18 @@ public class ReporteService {
             throw new IllegalArgumentException("El día de la semana debe estar entre 1 (lunes) y 7 (domingo).");
         }
         RangoReporte r = rango(desdeTexto, hastaTexto);
-        return calcularFranjas(r, dia, repositorio.franjas(r.inicio(), r.fin(), dia));
+        FranjasDto base = calcularFranjas(r, dia, repositorio.franjas(r.inicio(), r.fin(), dia));
+        if (base.sinDatos()) {
+            return base;
+        }
+        List<ContrasteFila> porDia = repositorio.contrasteFranjas(r.inicio(), r.fin(), dia, DimensionContraste.DIA_SEMANA);
+        List<ContrasteFila> porTurno = repositorio.contrasteFranjas(r.inicio(), r.fin(), dia, DimensionContraste.TURNO);
+        long activas = base.franjas().stream().filter(f -> f.pedidos() > 0).count();
+        double promFranja = activas > 0 ? (double) base.totalPedidos() / activas : 0;
+        double pctPico = base.totalPedidos() > 0 ? (double) base.maximoPedidos() * 100.0 / base.totalPedidos() : 0;
+        MacroResumen macro = ReporteContrasteService.resumenMacroConteo(base.totalPedidos(), pctPico, promFranja, porDia, porTurno);
+        return new FranjasDto(base.desde(), base.hasta(), base.dia(), false, null,
+                base.totalPedidos(), base.maximoPedidos(), base.franjasPico(), base.franjas(), macro);
     }
 
     static String etiquetaFranja(int indice) {
@@ -163,9 +208,13 @@ public class ReporteService {
     }
 
     public TablaReporte tabla(FranjasDto d) {
-        List<List<Object>> filas = d.franjas().stream().map(f -> List.<Object>of(
-                f.etiqueta(), f.pedidos(),
-                f.porCanal().stream().map(c -> c.canalNombre() + ": " + c.pedidos()).collect(Collectors.joining(", ")))).toList();
+        // Excluye franjas sin movimiento del Excel para evitar filas vacías redundantes manteniendo las 48 en el gráfico.
+        List<List<Object>> filas = d.franjas().stream()
+                .filter(f -> f.pedidos() > 0)
+                .map(f -> List.<Object>of(
+                        f.etiqueta(), f.pedidos(),
+                        f.porCanal().stream().map(c -> c.canalNombre() + ": " + c.pedidos()).collect(Collectors.joining(", "))))
+                .toList();
         return new TablaReporte("Franjas horarias", "pedidos-por-franja",
                 List.of("Franja", "Pedidos", "Por canal"), filas);
     }
@@ -175,7 +224,17 @@ public class ReporteService {
     @Transactional(readOnly = true)
     public AnulacionesDto anulaciones(String desdeTexto, String hastaTexto) {
         RangoReporte r = rango(desdeTexto, hastaTexto);
-        return calcularAnulaciones(r, repositorio.anulaciones(r.inicio(), r.fin()));
+        AnulacionesDto base = calcularAnulaciones(r, repositorio.anulaciones(r.inicio(), r.fin()));
+        if (base.sinDatos()) {
+            return base;
+        }
+        List<ContrasteFila> porDia = repositorio.contrasteAnulaciones(r.inicio(), r.fin(), DimensionContraste.DIA_SEMANA);
+        List<ContrasteFila> porTurno = repositorio.contrasteAnulaciones(r.inicio(), r.fin(), DimensionContraste.TURNO);
+        int totalCasos = base.totalAnulaciones() + base.totalMermas();
+        double pctMerma = totalCasos > 0 ? (double) base.totalMermas() * 100.0 / totalCasos : 0;
+        MacroResumen macro = ReporteContrasteService.resumenMacroConteo(totalCasos, pctMerma, base.montoMermas().doubleValue(), porDia, porTurno);
+        return new AnulacionesDto(base.desde(), base.hasta(), false, null, base.totalAnulaciones(),
+                base.totalMermas(), base.montoMermas(), base.porMotivo(), base.cruce(), base.detalle(), macro);
     }
 
     static String etiquetaMotivo(String codigo) {
@@ -217,19 +276,43 @@ public class ReporteService {
             return new FilaCruce(partes[0], etiquetaMotivo(partes[0]), partes[1], e.getValue());
         }).sorted(Comparator.comparingInt(FilaCruce::items).reversed().thenComparing(FilaCruce::motivo)
                 .thenComparing(FilaCruce::plato)).toList();
-        // Esc. 5: detalle por ítem (plato, responsable, estado del ítem y hora)
-        List<DetalleAnulacion> detalle = filas.stream().map(f -> new DetalleAnulacion(f.itemId(), f.codigoPedido(),
-                f.plato(), f.cantidad(), f.monto(), f.motivo(), etiquetaMotivo(f.motivo()), f.estadoAlAnular(), f.merma(),
-                f.fechaHora(), f.responsable())).toList();
+        // Detalle por plato: diferencia explícitamente quién solicitó la anulación y quién la autorizó.
+        List<DetalleAnulacion> detalle = filas.stream().map(f -> {
+            String autorizadoPor = f.merma()
+                    ? (f.autorizadoPor() != null && !f.autorizadoPor().isBlank() ? f.autorizadoPor() : "No registrado")
+                    : "No requirió";
+            return new DetalleAnulacion(f.itemId(), f.codigoPedido(), f.plato(), f.cantidad(), f.monto(),
+                    f.motivo(), etiquetaMotivo(f.motivo()), f.estadoAlAnular(), f.merma(), f.fechaHora(),
+                    f.responsable(), autorizadoPor);
+        }).toList();
         return new AnulacionesDto(r.desde(), r.hasta(), false, null, filas.size() - mermas, mermas, montoMermas,
                 motivos, cruces, detalle);
+    }
+
+    /** Traduce los códigos internos de estado de cocina al lenguaje formal de sala/cocina para exportación. */
+    private static String etiquetaEstadoPlato(String estado) {
+        if (estado == null) {
+            return "—";
+        }
+        return switch (estado) {
+            case "RECIBIDO" -> "Pendiente";
+            case "EN_ESPERA" -> "En espera";
+            case "EN_PREPARACION" -> "En preparación";
+            case "LISTO" -> "Listo";
+            case "DESPACHADO" -> "Despachado";
+            case "ANULADO" -> "Anulado";
+            default -> estado;
+        };
     }
 
     public TablaReporte tabla(AnulacionesDto d) {
         List<List<Object>> filas = d.detalle().stream().map(x -> List.<Object>of(
                 x.fechaHora().toString().replace('T', ' '), x.codigoPedido(), x.plato(), x.cantidad(), x.motivo(),
-                x.merma() ? "Merma" : "Anulación", x.estadoAlAnular(), x.responsable(), x.monto())).toList();
+                x.merma() ? "Merma" : "Anulación", etiquetaEstadoPlato(x.estadoAlAnular()),
+                x.responsable(), x.autorizadoPor(), x.monto())).toList();
         return new TablaReporte("Anulaciones y mermas", "anulaciones-y-mermas",
-                List.of("Fecha y hora", "Pedido", "Plato", "Cantidad", "Motivo", "Tipo", "Estado al anular", "Responsable", "Monto"), filas);
+                List.of("Fecha y hora", "Pedido", "Plato", "Cantidad", "Motivo", "Tipo",
+                        "Estado al anular", "Solicitado por", "Autorizado por", "Monto"),
+                filas);
     }
 }

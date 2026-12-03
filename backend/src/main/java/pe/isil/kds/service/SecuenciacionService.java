@@ -23,13 +23,23 @@ import java.util.Collection;
 public class SecuenciacionService {
 
     private final Clock reloj;
+    private final ConfiguracionCocinaService configuracionCocina;
 
-    public SecuenciacionService(Clock reloj) {
+    public SecuenciacionService(Clock reloj, ConfiguracionCocinaService configuracionCocina) {
         this.reloj = reloj;
+        this.configuracionCocina = configuracionCocina;
     }
 
-    /** Fija estado y hora de disparo de los ítems recién creados; el envío a cocina es el instante de referencia. */
+    /** Fija estado y hora de disparo de los ítems recién creados; si la secuenciación está apagada, todos entran directo en RECIBIDO. */
     public void secuenciar(Collection<DetallePedido> items, LocalDateTime envioCocina) {
+        // Cuando el restaurante desactiva la sincronización, los platos rápidos no esperan al más lento
+        if (!configuracionCocina.secuenciacionActiva()) {
+            for (DetallePedido item : items) {
+                item.setHoraDisparo(null);
+                item.setEstadoItem(EstadoItem.RECIBIDO);
+            }
+            return;
+        }
         int mayor = items.stream().mapToInt(SecuenciacionService::tiempoEstandar).max().orElse(0);
         for (DetallePedido item : items) {
             long espera = mayor - tiempoEstandar(item);

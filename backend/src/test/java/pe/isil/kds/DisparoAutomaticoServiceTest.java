@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import pe.isil.kds.model.*;
 import pe.isil.kds.repository.DetallePedidoRepository;
 import pe.isil.kds.repository.PedidoRepository;
+import pe.isil.kds.service.ConfiguracionCocinaService;
 import pe.isil.kds.service.DisparoAutomaticoService;
 import pe.isil.kds.service.NotificadorKds;
 import pe.isil.kds.service.TrazabilidadService;
@@ -42,6 +43,8 @@ class DisparoAutomaticoServiceTest {
     private TrazabilidadService trazabilidadService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private ConfiguracionCocinaService configuracionCocina;
 
     private DisparoAutomaticoService servicio;
     private Pedido pedido;
@@ -49,7 +52,8 @@ class DisparoAutomaticoServiceTest {
     @BeforeEach
     void setUp() {
         Clock reloj = Clock.fixed(AHORA.atZone(ZONA).toInstant(), ZONA);
-        servicio = new DisparoAutomaticoService(detalleRepository, pedidoRepository, trazabilidadService, eventPublisher, reloj);
+        servicio = new DisparoAutomaticoService(detalleRepository, pedidoRepository, trazabilidadService, eventPublisher, configuracionCocina, reloj);
+        lenient().when(configuracionCocina.secuenciacionActiva()).thenReturn(true);
         CanalVenta canal = new CanalVenta();
         canal.setCodigo("PARA_LLEVAR");
         canal.setNombre("Para llevar");
@@ -154,5 +158,15 @@ class DisparoAutomaticoServiceTest {
         assertEquals(0, servicio.dispararVencidos());
 
         verifyNoInteractions(pedidoRepository, trazabilidadService, eventPublisher);
+    }
+
+    @Test
+    @DisplayName("Si la secuenciación está desactivada, la tarea programada no consulta la base ni dispara nada")
+    void noHaceNadaSiSecuenciacionEstaDesactivada() {
+        when(configuracionCocina.secuenciacionActiva()).thenReturn(false);
+
+        assertEquals(0, servicio.dispararVencidos());
+
+        verifyNoInteractions(detalleRepository, pedidoRepository, trazabilidadService, eventPublisher);
     }
 }

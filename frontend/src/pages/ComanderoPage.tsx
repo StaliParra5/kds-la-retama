@@ -336,7 +336,7 @@ export const ComanderoPage: React.FC = () => {
   const handleIncrementarLinea = (lineaId: string) => {
     const linea = itemsComanda.find((i) => i.lineaId === lineaId);
     if (linea && linea.cantidad >= CANTIDAD_MAXIMA) {
-      showToast(`La cantidad máxima por ítem es ${CANTIDAD_MAXIMA}.`, 'warning');
+      showToast(`La cantidad máxima por plato es ${CANTIDAD_MAXIMA}.`, 'warning');
       return;
     }
     setItemsComanda((prev) =>
@@ -434,7 +434,7 @@ export const ComanderoPage: React.FC = () => {
         setEnvioSinConfirmar(false);
         return;
       }
-      showToast('Aún no hay conexión con el servidor para verificar el envío.', 'warning');
+      showToast('Aún no hay conexión con cocina para verificar el envío.', 'warning');
     }
   };
 
@@ -549,12 +549,12 @@ export const ComanderoPage: React.FC = () => {
         // no se haya registrado; se conserva la comanda y la misma clave para reintentar
         setEnvioSinConfirmar(true);
         showToast(
-          'No hubo confirmación del servidor. Reintente el envío: no se duplicará.',
+          'No hubo confirmación de cocina. Reintente el envío: no se duplicará.',
           'warning',
         );
         return;
       }
-      const msg = err.response?.data?.mensaje || 'Error al enviar la comanda al servidor KDS.';
+      const msg = err.response?.data?.mensaje || 'No se pudo enviar la comanda a cocina.';
       showToast(msg, 'error');
       // Rechazo definitivo (4xx): la comanda no se registró; se desbloquea y el próximo intento usa otra clave
       setEnvioSinConfirmar(false);
@@ -912,7 +912,7 @@ export const ComanderoPage: React.FC = () => {
             >
               <p className="text-xs font-extrabold text-error flex items-center gap-1">
                 <span className="material-symbols-outlined text-[18px]">wifi_off</span>
-                Sin confirmación del servidor
+                Sin confirmación de cocina
               </p>
               <p className="text-[11px] text-on-surface-variant mt-1">
                 No sabemos si cocina recibió la comanda. Reintentar es seguro: no se duplicará.

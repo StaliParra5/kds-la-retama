@@ -95,24 +95,22 @@ public class CicloVidaItemService {
             throw new EstadoDesactualizadoException(ItemCocinaMapper.aDto(item));
         }
         if (destino == EstadoItem.ANULADO) {
-            throw new OperacionNoPermitidaException("La anulación de un ítem requiere un motivo y se realiza desde la opción Anular.");
+            // Mensajes orientados a cocina y pase usando "plato" en vez de "ítem".
+            throw new OperacionNoPermitidaException("La anulación de un plato requiere un motivo y se realiza desde la opción Anular.");
         }
         if (origen.esFinal()) {
-            throw new OperacionNoPermitidaException("El ítem está " + origen + " y ya no admite cambios de estado.");
+            throw new OperacionNoPermitidaException("El plato ya finalizó su atención y no admite más cambios de estado.");
         }
         if (!origen.puedeTransicionarA(destino)) {
-            throw new OperacionNoPermitidaException("Transición no permitida: " + origen + " → " + destino + ".");
+            throw new OperacionNoPermitidaException("Cambio de estado no permitido para este plato.");
         }
-        // HU027 Esc. 3: no se despacha un pedido al que aún le faltan ítems en cocina
         if (destino == EstadoItem.DESPACHADO) {
             validarPedidoCompleto(item.getPedido());
         }
-        // HU014 Esc. 3: adelantar un ítem retenido exige confirmación explícita del cocinero.
-        // Sin hora de disparo (retención manual) no hay nada que adelantar.
         boolean anticipado = origen == EstadoItem.EN_ESPERA && item.getHoraDisparo() != null
                 && item.getHoraDisparo().isAfter(LocalDateTime.now(reloj));
         if (anticipado && !request.isInicioAnticipado()) {
-            throw new OperacionNoPermitidaException("El ítem está en espera hasta las "
+            throw new OperacionNoPermitidaException("El plato está en espera hasta las "
                     + item.getHoraDisparo().format(HORA) + ". Confirme el inicio anticipado.",
                     OperacionNoPermitidaException.INICIO_ANTICIPADO_REQUERIDO);
         }
@@ -156,7 +154,7 @@ public class CicloVidaItemService {
         List<DetallePedido> listos = pedido.getItems().stream()
                 .filter(i -> i.getEstadoItem() == EstadoItem.LISTO).toList();
         if (listos.isEmpty()) {
-            throw new OperacionNoPermitidaException("El pedido no tiene ítems listos para despachar.");
+            throw new OperacionNoPermitidaException("El pedido no tiene platos listos para despachar.");
         }
 
         Usuario usuario = usuarioRepository.findByUsername(sesion.username()).orElse(null);
@@ -187,38 +185,32 @@ public class CicloVidaItemService {
         }
         if (faltan > 0) {
             throw new OperacionNoPermitidaException("El pedido " + pedido.getCodigoCorrelativo() + " está incompleto: faltan "
-                    + faltan + (faltan == 1 ? " ítem" : " ítems") + " en cocina. Espere a que estén listos para despacharlo.",
+                    + faltan + (faltan == 1 ? " plato" : " platos") + " en cocina. Espere a que estén listos para despacharlo.",
                     OperacionNoPermitidaException.PEDIDO_INCOMPLETO);
         }
     }
 
-    /**
-     * HU033: deshace el último cambio de estado del ítem si sigue dentro de la ventana (Esc. 1 a 5). Queda en el
-     * historial como una transición más, sin borrar la anterior (HU022 Esc. 4), y se avisa a la estación y al
-     * pase para que reflejen el estado anterior sin recargar (Esc. 6).
-     */
     @Transactional
     public ItemCocinaDto deshacerCambio(Long itemId, EstadoItem estadoActual, SesionKds sesion) {
         Long pedidoId = detalleRepository.findPedidoIdById(itemId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ")."));
         pedidoRepository.bloquearPorId(pedidoId);
         DetallePedido item = detalleRepository.findById(itemId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ")."));
 
-        // Solo la cocina de la estación del ítem (o el administrador) deshace cambios de preparación
         validarPermiso(item, EstadoItem.EN_PREPARACION, sesion);
         EstadoItem origen = item.getEstadoItem();
         if (origen != estadoActual) {
             throw new EstadoDesactualizadoException(ItemCocinaMapper.aDto(item));
         }
         if (origen == EstadoItem.DESPACHADO) {
-            throw new OperacionNoPermitidaException("El ítem ya fue despachado: ese cambio no se puede deshacer.",
+            throw new OperacionNoPermitidaException("El plato ya fue despachado: ese cambio no se puede deshacer.",
                     OperacionNoPermitidaException.RECALL_NO_DISPONIBLE);
         }
         EstadoItem previo = item.getEstadoPrevio();
         if (previo == null || item.getUltimoCambioEn() == null
                 || (origen != EstadoItem.EN_PREPARACION && origen != EstadoItem.LISTO)) {
-            throw new OperacionNoPermitidaException("Este ítem no tiene un cambio reciente que se pueda deshacer.",
+            throw new OperacionNoPermitidaException("Este plato no tiene un cambio reciente que se pueda deshacer.",
                     OperacionNoPermitidaException.RECALL_NO_DISPONIBLE);
         }
         int ventana = configuracionCocina.ventanaRecallSegundos();
@@ -228,11 +220,19 @@ public class CicloVidaItemService {
         }
 
         Usuario usuario = usuarioRepository.findByUsername(sesion.username()).orElse(null);
-        item.setEstadoItem(previo);
+        // Si la secuenciación se desactivó después de iniciar el ítem, no se devuelve a EN_ESPERA sino a RECIBIDO
+        EstadoItem estadoRestaurado = (previo == EstadoItem.EN_ESPERA && !configuracionCocina.secuenciacionActiva())
+                ? EstadoItem.RECIBIDO
+                : previo;
+        item.setEstadoItem(estadoRestaurado);
+        if (estadoRestaurado == EstadoItem.RECIBIDO && previo == EstadoItem.EN_ESPERA) {
+            item.setHoraDisparo(null);
+            item.setDisparadoEn(null);
+        }
         item.setEstadoPrevio(null);
         item.setUltimoCambioEn(null);
         detalleRepository.saveAndFlush(item);
-        trazabilidadService.registrarItem(item, origen.name(), previo.name(), usuario, "Recall: se deshizo el último cambio");
+        trazabilidadService.registrarItem(item, origen.name(), estadoRestaurado.name(), usuario, "Recall: se deshizo el último cambio");
         Optional<NotificadorKds.PedidoKdsEvent> cambioPedido = actualizarEstadoPedido(item.getPedido(), usuario);
 
         ItemCocinaDto dto = ItemCocinaMapper.aDto(item);
@@ -245,7 +245,7 @@ public class CicloVidaItemService {
     public ItemCocinaDto obtenerItem(Long itemId) {
         return detalleRepository.findById(itemId)
                 .map(ItemCocinaMapper::aDto)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ")."));
     }
 
     private void validarPermiso(DetallePedido item, EstadoItem destino, SesionKds sesion) {
@@ -254,7 +254,7 @@ public class CicloVidaItemService {
         }
         if (destino == EstadoItem.DESPACHADO) {
             if (!sesion.tieneRol("EXPEDIDOR")) {
-                throw new AccessDeniedException("Solo el expedidor puede despachar ítems.");
+                throw new AccessDeniedException("Solo el expedidor puede despachar platos.");
             }
             return;
         }
@@ -262,10 +262,10 @@ public class CicloVidaItemService {
             throw new AccessDeniedException("Solo el personal de cocina puede cambiar el estado de preparación.");
         }
         if (sesion.estacionId() == null) {
-            throw new AccessDeniedException("Esta terminal no está vinculada a una estación de cocina.");
+            throw new AccessDeniedException("Esta pantalla no está vinculada a una estación de cocina.");
         }
         if (!Objects.equals(sesion.estacionId(), item.getEstacion().getId())) {
-            throw new AccessDeniedException("El ítem pertenece a la estación " + item.getEstacion().getNombre() + ".");
+            throw new AccessDeniedException("El plato pertenece a la estación " + item.getEstacion().getNombre() + ".");
         }
     }
 

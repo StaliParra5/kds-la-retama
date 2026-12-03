@@ -12,9 +12,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../api/client';
 import { CanalFranja } from '../components/cocina/CanalFranja';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { AvisoError, BotonesModal, Modal } from '../components/common/Modal';
-import { TopAppBar } from '../components/common/TopAppBar';
 import { useToast } from '../context/ToastContext';
 import type { CanalVenta } from '../types';
 import {
@@ -120,7 +119,7 @@ export const AdminCanalesPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['canales'] });
       setTiempos((prev) => ({ ...prev, [canal.id]: {} }));
       showToast(
-        `${canal.nombre}: SLA ${canal.slaObjetivoMinutos} min, ámbar desde el ${canal.umbralAmbarPorcentaje} %.`,
+        `${canal.nombre}: objetivo ${canal.slaObjetivoMinutos} min, ámbar desde el ${canal.umbralAmbarPorcentaje} %.`,
         'success',
       );
     },
@@ -178,18 +177,16 @@ export const AdminCanalesPage: React.FC = () => {
     setApariencias((prev) => ({ ...prev, [canalId]: { ...prev[canalId], ...cambios } }));
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-6">
         {/* Cabecera */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="font-headline font-bold text-2xl text-on-surface tracking-tight">
-              Canales de Venta y Tiempos SLA
+              Canales de Venta y Tiempos Objetivo
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Tiempos de despacho, semáforo y apariencia de cada canal (HU037, HU025, HU015)
+              Tiempos de despacho, semáforo de alertas y color de cada canal
             </p>
           </div>
           <button
@@ -221,9 +218,9 @@ export const AdminCanalesPage: React.FC = () => {
                 sla !== canal.slaObjetivoMinutos || umbral !== (canal.umbralAmbarPorcentaje ?? 75);
               const problemaTiempos =
                 sla <= 0
-                  ? 'El SLA debe ser mayor a 0 minutos.'
+                  ? 'El tiempo objetivo debe ser mayor a 0 minutos.'
                   : umbral < 1 || umbral > 99
-                    ? 'El umbral ámbar debe estar entre 1 % y 99 % del SLA.'
+                    ? 'El umbral ámbar debe estar entre 1 % y 99 % del tiempo objetivo.'
                     : null;
 
               const color = apariencias[canal.id]?.color ?? canal.color ?? COLOR_POR_DEFECTO;
@@ -326,7 +323,7 @@ export const AdminCanalesPage: React.FC = () => {
                         </h2>
                         <div className="flex flex-wrap gap-4">
                           <label className="flex flex-col gap-1 text-[11px] font-bold text-on-surface-variant">
-                            SLA (minutos)
+                            Tiempo objetivo (minutos)
                             <input
                               id={`sla-input-${canal.id}`}
                               type="number"
@@ -338,7 +335,7 @@ export const AdminCanalesPage: React.FC = () => {
                             />
                           </label>
                           <label className="flex flex-col gap-1 text-[11px] font-bold text-on-surface-variant">
-                            Ámbar desde (% del SLA)
+                            Ámbar desde (% del tiempo objetivo)
                             <input
                               id={`umbral-input-${canal.id}`}
                               type="number"
@@ -453,7 +450,7 @@ export const AdminCanalesPage: React.FC = () => {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       {formNuevo && (
         <FormularioNuevoCanal
@@ -466,9 +463,7 @@ export const AdminCanalesPage: React.FC = () => {
           onGuardar={() => crearCanalMutation.mutate(formNuevo)}
         />
       )}
-
-      <LaRetamaWatermark />
-    </div>
+    </AdminLayout>
   );
 };
 
@@ -501,9 +496,9 @@ const FormularioNuevoCanal: React.FC<{
       : !/^[A-Za-z0-9_]{2,30}$/.test(form.codigo.trim())
         ? 'El código admite de 2 a 30 letras, números o guion bajo.'
         : Number.isNaN(sla) || sla < 1 || sla > 180
-          ? 'El SLA es obligatorio y debe estar entre 1 y 180 minutos.'
+          ? 'El tiempo objetivo es obligatorio y debe estar entre 1 y 180 minutos.'
           : Number.isNaN(umbral) || umbral < 1 || umbral > 99
-            ? 'El umbral ámbar es obligatorio y debe estar entre 1 % y 99 % del SLA.'
+            ? 'El umbral ámbar es obligatorio y debe estar entre 1 % y 99 % del tiempo objetivo.'
             : form.color.trim() === ''
               ? 'El color es obligatorio.'
               : problemaColor;
@@ -552,7 +547,7 @@ const FormularioNuevoCanal: React.FC<{
             />
           </label>
           <label className={etiqueta}>
-            SLA (minutos)
+            Tiempo objetivo (minutos)
             <input
               data-nuevo-sla
               type="number"
@@ -564,7 +559,7 @@ const FormularioNuevoCanal: React.FC<{
             />
           </label>
           <label className={etiqueta}>
-            Ámbar desde (% del SLA)
+            Ámbar desde (% del tiempo objetivo)
             <input
               data-nuevo-umbral
               type="number"
@@ -586,8 +581,8 @@ const FormularioNuevoCanal: React.FC<{
           />
           <input
             data-nuevo-color
-            aria-label="Color en formato #RRGGBB"
-            placeholder="#RRGGBB"
+            aria-label="Código de color"
+            placeholder="#1D4ED8"
             value={form.color}
             maxLength={7}
             onChange={(e) => onCambio({ color: e.target.value.trim().toLowerCase() })}
@@ -627,10 +622,11 @@ const FormularioNuevoCanal: React.FC<{
             className="mt-0.5 w-4 h-4"
           />
           <span>
-            <span className="font-bold">Es un agregador (como Rappi)</span>
+            {/* Descripción orientada a servicio de restaurante en lugar de jerga técnica */}
+            <span className="font-bold">Es una aplicación de reparto (como Rappi)</span>
             <br />
-            No se ofrece en el comandero; sus pedidos llegan por integración o por registro manual
-            con su número de orden.
+            No se ofrece en el comandero; sus pedidos llegan en línea o por registro manual con su
+            número de orden.
           </span>
         </label>
         {problema && form.nombre !== '' && (

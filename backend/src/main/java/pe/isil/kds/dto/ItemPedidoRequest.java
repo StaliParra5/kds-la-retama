@@ -12,7 +12,7 @@ public class ItemPedidoRequest {
 
     @NotNull(message = "La cantidad es requerida")
     @Min(value = 1, message = "La cantidad mínima debe ser 1")
-    @Max(value = 50, message = "La cantidad máxima por ítem es 50")
+    @Max(value = 50, message = "La cantidad máxima por plato es 50")
     private Integer cantidad;
 
     @Size(max = 255, message = "Los modificadores no pueden superar los 255 caracteres")

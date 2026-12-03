@@ -9,7 +9,7 @@ import pe.isil.kds.model.EstadoItem;
  */
 public class DeshacerCambioRequest {
 
-    @NotNull(message = "El estado actual del ítem es obligatorio")
+    @NotNull(message = "El estado actual del plato es obligatorio")
     private EstadoItem estadoActual;
 
     public DeshacerCambioRequest() {}

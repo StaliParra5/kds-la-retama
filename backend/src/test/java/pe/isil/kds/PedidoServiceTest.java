@@ -62,10 +62,12 @@ class PedidoServiceTest {
     @org.mockito.Spy
     private java.time.Clock reloj = java.time.Clock.systemDefaultZone();
 
-    // HU024: motor de secuenciación real (lógica pura) para que los ítems reciban su hora de disparo
+    // HU024: motor de secuenciación real con su interruptor de configuración simulado (apagado por defecto)
     @org.mockito.Spy
     private pe.isil.kds.service.SecuenciacionService secuenciacion =
-            new pe.isil.kds.service.SecuenciacionService(java.time.Clock.systemDefaultZone());
+            new pe.isil.kds.service.SecuenciacionService(
+                    java.time.Clock.systemDefaultZone(),
+                    org.mockito.Mockito.mock(pe.isil.kds.service.ConfiguracionCocinaService.class));
 
     @InjectMocks
     private PedidoService pedidoService;
@@ -860,7 +862,7 @@ class PedidoServiceTest {
                 () -> pedidoService.resolverReenvioExterno(externo(5L, "RP-48213", null, null)));
 
         assertEquals(PedidoService.CODIGO_PEDIDO_EXTERNO_CONFLICTO, ex.getCodigo());
-        assertTrue(ex.getMessage().contains("CMD-261103-0009") && ex.getMessage().contains("otros ítems"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("CMD-261103-0009") && ex.getMessage().contains("otros platos"), ex.getMessage());
         assertEquals(1, existente.getItems().get(0).getCantidad());
         verify(pedidoRepository, never()).saveAndFlush(any());
     }

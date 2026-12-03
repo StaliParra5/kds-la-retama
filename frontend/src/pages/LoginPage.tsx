@@ -114,7 +114,7 @@ export const LoginPage: React.FC = () => {
           <div className="flex items-center gap-1.5 bg-surface-container-high/80 backdrop-blur-sm px-3 py-1 rounded-full border border-surface-container-highest">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-              Terminal KDS-01 • En línea
+              Cocina en línea
             </span>
           </div>
           <div className="flex items-center gap-1 text-on-surface-variant text-xs font-mono">
@@ -131,10 +131,10 @@ export const LoginPage: React.FC = () => {
               <span className="material-symbols-outlined text-[32px]">restaurant</span>
             </div>
             <h1 className="font-headline font-extrabold text-2xl tracking-tight text-on-surface">
-              La Retama <span className="text-primary">KDS</span>
+              La Retama
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Sistema de Cocina y Salón • Sprint 2
+              Gestión de Cocina y Salón
             </p>
           </div>
 

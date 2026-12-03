@@ -22,16 +22,15 @@ public class CrearCanalRequest {
     @Pattern(regexp = "^[A-Za-z0-9_]{2,30}$", message = "El código admite de 2 a 30 letras, números o guion bajo")
     private String codigo;
 
-    // HU050 Esc. 2: el SLA es obligatorio
-    @NotNull(message = "El SLA objetivo es obligatorio")
-    @Min(value = 1, message = "El SLA objetivo debe ser mayor a 0 minutos")
-    @Max(value = 180, message = "El SLA objetivo no puede superar 180 minutos")
+    // Tiempo objetivo del canal en lenguaje formal de servicio.
+    @NotNull(message = "El tiempo objetivo es obligatorio")
+    @Min(value = 1, message = "El tiempo objetivo debe ser mayor a 0 minutos")
+    @Max(value = 180, message = "El tiempo objetivo no puede superar 180 minutos")
     private Integer slaObjetivoMinutos;
 
-    // HU050 Esc. 2 / HU025: el umbral ámbar también es obligatorio
     @NotNull(message = "El umbral ámbar es obligatorio")
-    @Min(value = 1, message = "El umbral ámbar debe estar entre 1 % y 99 % del SLA")
-    @Max(value = 99, message = "El umbral ámbar debe estar entre 1 % y 99 % del SLA")
+    @Min(value = 1, message = "El umbral ámbar debe estar entre 1 % y 99 % del tiempo objetivo")
+    @Max(value = 99, message = "El umbral ámbar debe estar entre 1 % y 99 % del tiempo objetivo")
     private Integer umbralAmbarPorcentaje;
 
     @NotBlank(message = "El color es obligatorio")

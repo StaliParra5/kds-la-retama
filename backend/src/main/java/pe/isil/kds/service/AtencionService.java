@@ -99,7 +99,7 @@ public class AtencionService {
         int pendientes = itemsPendientes(pedidos);
         if (pendientes > 0) {
             throw new OperacionNoPermitidaException("No se puede liberar la mesa " + mesa.getNumeroMesa() + ": faltan "
-                    + pendientes + (pendientes == 1 ? " ítem por despachar." : " ítems por despachar."));
+                    + pendientes + (pendientes == 1 ? " plato por despachar." : " platos por despachar."));
         }
         atencion.liberar(mozo);
         return aDto(atencionRepository.save(atencion), pedidos);

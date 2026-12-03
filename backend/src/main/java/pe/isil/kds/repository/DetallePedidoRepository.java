@@ -27,6 +27,10 @@ public interface DetallePedidoRepository extends JpaRepository<DetallePedido, Lo
             + "AND d.disparadoEn IS NULL AND d.horaDisparo <= :ahora ORDER BY d.pedido.id")
     List<Long> idsPedidosConDisparoVencido(@Param("ahora") java.time.LocalDateTime ahora);
 
+    // Al desactivar la secuenciación en pleno servicio, se localizan los pedidos con ítems retenidos para liberarlos
+    @Query("SELECT DISTINCT d.pedido.id FROM DetallePedido d WHERE d.estadoItem = pe.isil.kds.model.EstadoItem.EN_ESPERA ORDER BY d.pedido.id")
+    List<Long> idsPedidosEnEspera();
+
     // Ítems de todas las estaciones en un estado (el pase lista los Listos), en orden de llegada a cocina
     @EntityGraph(attributePaths = {"pedido", "plato", "estacion"})
     List<DetallePedido> findByEstadoItemOrderByPedidoFechaEnvioCocinaAscIdAsc(EstadoItem estado);

@@ -27,7 +27,7 @@ export const Cronometro: FC<{
     <span
       data-cronometro
       data-segundos={Math.floor(transcurrido / 1000)}
-      title={`SLA del canal: ${slaMinutos} min`}
+      title={`Tiempo objetivo del canal: ${slaMinutos} min`}
       className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-sm font-extrabold font-mono tabular-nums ${claseSemaforo(minutos, slaMinutos, umbralAmbar, ambarMinutos)}`}
     >
       <span className="material-symbols-outlined text-[16px]">timer</span>

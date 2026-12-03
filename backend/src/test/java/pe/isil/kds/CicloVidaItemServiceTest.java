@@ -372,14 +372,29 @@ class CicloVidaItemServiceTest {
     }
 
     @Test
-    @DisplayName("HU033: Un ítem que salió de En espera vuelve a En espera al deshacer")
+    @DisplayName("HU033: Un ítem que salió de En espera vuelve a En espera al deshacer si la secuenciación sigue activa")
     void deshacer_VuelveAEnEspera() {
+        when(configuracionCocina.secuenciacionActiva()).thenReturn(true);
         lomo.setEstadoItem(EstadoItem.EN_PREPARACION);
         lomo.setEstadoPrevio(EstadoItem.EN_ESPERA);
         lomo.setUltimoCambioEn(LocalDateTime.now().minusSeconds(5));
         when(detalleRepository.findById(10L)).thenReturn(Optional.of(lomo));
 
         assertEquals("EN_ESPERA", service.deshacerCambio(10L, EstadoItem.EN_PREPARACION, cocineroPlancha).getEstado());
+    }
+
+    @Test
+    @DisplayName("Si se desactivó la secuenciación, deshacer un ítem que venía de En espera lo restaura a RECIBIDO")
+    void deshacer_VuelveARecibidoSiSecuenciacionSeDesactivo() {
+        when(configuracionCocina.secuenciacionActiva()).thenReturn(false);
+        lomo.setEstadoItem(EstadoItem.EN_PREPARACION);
+        lomo.setEstadoPrevio(EstadoItem.EN_ESPERA);
+        lomo.setHoraDisparo(LocalDateTime.now().plusMinutes(5));
+        lomo.setUltimoCambioEn(LocalDateTime.now().minusSeconds(5));
+        when(detalleRepository.findById(10L)).thenReturn(Optional.of(lomo));
+
+        assertEquals("RECIBIDO", service.deshacerCambio(10L, EstadoItem.EN_PREPARACION, cocineroPlancha).getEstado());
+        assertNull(lomo.getHoraDisparo());
     }
 
     private void assertSinCambios() {

@@ -11,7 +11,8 @@ public class EstadoDesactualizadoException extends RuntimeException {
     private final transient ItemCocinaDto itemActual;
 
     public EstadoDesactualizadoException(ItemCocinaDto itemActual) {
-        super("El ítem ya fue actualizado por otro usuario; su estado actual es " + itemActual.getEstado() + ".");
+        // Mensaje legible en sala/cocina cuando otro usuario actualizó el plato antes.
+        super("El plato ya fue actualizado por otro usuario.");
         this.itemActual = itemActual;
     }
 

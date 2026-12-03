@@ -8,6 +8,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminCanalesPage } from './pages/AdminCanalesPage';
+import { AdminConfiguracionPage } from './pages/AdminConfiguracionPage';
 import { AdminEstacionesPage } from './pages/AdminEstacionesPage';
 import { AdminMesasPage } from './pages/AdminMesasPage';
 import { AdminMiClavePage } from './pages/AdminMiClavePage';
@@ -220,6 +221,16 @@ export default function App() {
                 element={
                   <ProtectedRoute requiredRole="ADMIN">
                     <AdminCanalesPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Configuración operativa de cocina: sincronización de platos y ventana de recall */}
+              <Route
+                path="/admin/configuracion"
+                element={
+                  <ProtectedRoute requiredRole="ADMIN">
+                    <AdminConfiguracionPage />
                   </ProtectedRoute>
                 }
               />

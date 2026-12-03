@@ -1,16 +1,15 @@
-// Marco común de las pantallas de reportes (HU028, HU029, HU035, HU036): barra, título, filtros y contenido.
+// Marco común de las pantallas de reportes con barra lateral izquierda, cabecera con filtros y estados UI.
 import React from 'react';
-import { LaRetamaWatermark } from '../common/LaRetamaWatermark';
-import { TopAppBar } from '../common/TopAppBar';
+import { AdminLayout } from '../common/AdminLayout';
 
 export const LayoutReporte: React.FC<{
   titulo: string;
   subtitulo: string;
+  acciones?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ titulo, subtitulo, children }) => (
-  <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-    <TopAppBar />
-    <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+}> = ({ titulo, subtitulo, acciones, children }) => (
+  <AdminLayout>
+    <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
       <div>
         <h1 className="font-headline font-bold text-2xl text-on-surface tracking-tight">
           {titulo}
@@ -19,35 +18,55 @@ export const LayoutReporte: React.FC<{
           {subtitulo}
         </p>
       </div>
-      {children}
-    </main>
-    <LaRetamaWatermark />
-  </div>
+      {acciones && <div className="flex flex-wrap items-end gap-3">{acciones}</div>}
+    </div>
+    {children}
+  </AdminLayout>
 );
 
-// Estados comunes de la consulta: cargando, error y sin registros en el rango
+// Estados comunes de la consulta: skeleton de carga, error con reintento y estado vacío.
 export const EstadoConsulta: React.FC<{
   cargando: boolean;
   error: string | null;
   sinDatos?: boolean;
   mensaje?: string | null;
-}> = ({ cargando, error, sinDatos, mensaje }) => {
+  onReintentar?: () => void;
+}> = ({ cargando, error, sinDatos, mensaje, onReintentar }) => {
   if (cargando) {
     return (
-      <div className="p-12 text-center text-on-surface-variant">
-        <span className="inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
-        <p className="text-xs font-bold">Generando el reporte...</p>
+      <div className="flex flex-col gap-4 animate-pulse" aria-busy="true">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 rounded-xl bg-surface-container" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div className="xl:col-span-5 h-80 rounded-xl bg-surface-container" />
+          <div className="xl:col-span-7 flex flex-col gap-4">
+            <div className="h-56 rounded-xl bg-surface-container" />
+            <div className="h-64 rounded-xl bg-surface-container" />
+          </div>
+        </div>
       </div>
     );
   }
   if (error) {
     return (
-      <p
+      <div
         role="alert"
-        className="p-4 bg-error-container text-on-error-container text-sm rounded-xl border border-error/20 font-medium"
+        className="p-4 bg-error-container text-on-error-container text-sm rounded-xl border border-error/20 font-medium flex flex-wrap items-center justify-between gap-3"
       >
-        {error}
-      </p>
+        <span>{error}</span>
+        {onReintentar && (
+          <button
+            type="button"
+            onClick={onReintentar}
+            className="px-3 py-1.5 rounded-lg bg-error text-on-error text-xs font-bold hover:opacity-90 cursor-pointer"
+          >
+            Reintentar
+          </button>
+        )}
+      </div>
     );
   }
   if (sinDatos) {

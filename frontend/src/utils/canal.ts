@@ -75,7 +75,7 @@ export const problemaColorCanal = (
   color: string,
   otrosCanalesActivos: { nombre: string; color?: string | null }[],
 ): string | null => {
-  if (!FORMATO_COLOR.test(color)) return 'El color debe tener el formato #RRGGBB.';
+  if (!FORMATO_COLOR.test(color)) return 'Seleccione un color válido desde la paleta.';
   if (contrasteConBlanco(color) < CONTRASTE_MINIMO_BLANCO) {
     return 'Es demasiado claro: el nombre del canal, en blanco, no se leería.';
   }

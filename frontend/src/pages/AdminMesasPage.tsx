@@ -7,9 +7,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import React, { useState } from 'react';
 import { apiClient } from '../api/client';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { AvisoError, BotonesModal, Modal } from '../components/common/Modal';
-import { TopAppBar } from '../components/common/TopAppBar';
 import { useToast } from '../context/ToastContext';
 import type { Mesa, Zona } from '../types';
 
@@ -216,10 +215,8 @@ export const AdminMesasPage: React.FC = () => {
     : undefined;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-6">
         {/* Cabecera */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -227,7 +224,7 @@ export const AdminMesasPage: React.FC = () => {
               Gestión de Zonas y Mesas de Salón
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Zonas, mesas por zona y capacidad de comensales (HU005, HU040, HU041)
+              Zonas, mesas por zona y capacidad de comensales
             </p>
           </div>
 
@@ -392,7 +389,7 @@ export const AdminMesasPage: React.FC = () => {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Modal de Zona (crear o editar) */}
       {formZona && (
@@ -563,8 +560,6 @@ export const AdminMesasPage: React.FC = () => {
           </form>
         </Modal>
       )}
-
-      <LaRetamaWatermark />
-    </div>
+    </AdminLayout>
   );
 };

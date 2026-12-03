@@ -108,7 +108,7 @@ export const PasePage: React.FC = () => {
               className="min-h-[44px] px-4 inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary text-xs font-bold"
             >
               <span className="material-symbols-outlined text-[18px]">add_call</span>
-              Registrar pedido externo
+              Registrar reparto / teléfono
             </Link>
             <span data-resumen-pase className="text-xs font-bold text-on-surface-variant">
               {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'} · {completos}{' '}
@@ -179,7 +179,8 @@ export const PasePage: React.FC = () => {
           <div className="p-6 flex flex-col gap-4">
             {errorDespacho && <AvisoError texto={errorDespacho} />}
             <p className="text-sm text-on-surface">
-              Se despacharán los {porConfirmar.itemsListos} ítems del pedido
+              Se despacharán los {porConfirmar.itemsListos}{' '}
+              {porConfirmar.itemsListos === 1 ? 'plato' : 'platos'} del pedido
               {destinoPedido(porConfirmar.items[0])
                 ? ` (${destinoPedido(porConfirmar.items[0])})`
                 : ''}
@@ -289,7 +290,7 @@ const TarjetaPase: React.FC<{
           {pedido.completo
             ? 'Pedido completo'
             : esperaAdicion
-              ? `Esperando la adición de la mesa (${pedido.itemsAdicionPendientes} ${pedido.itemsAdicionPendientes === 1 ? 'ítem' : 'ítems'} en cocina)`
+              ? `Esperando la adición de la mesa (${pedido.itemsAdicionPendientes} ${pedido.itemsAdicionPendientes === 1 ? 'plato' : 'platos'} en cocina)`
               : `${pedido.itemsListos} de ${pedido.itemsVigentes} listos · faltan ${faltan}`}
         </p>
         <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
@@ -338,7 +339,7 @@ const TarjetaPase: React.FC<{
           data-despachar-pedido={pedido.pedidoId}
           onClick={onDespachar}
           disabled={!pedido.completo || ocupado}
-          title={pedido.completo ? undefined : 'El pedido aún tiene ítems en cocina'}
+          title={pedido.completo ? undefined : 'El pedido aún tiene platos en cocina'}
           className="w-full min-h-[44px] rounded-xl bg-secondary text-on-secondary text-xs font-extrabold uppercase tracking-wide disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           {pedido.completo ? 'Confirmar despacho' : 'Espere a que esté completo'}

@@ -247,7 +247,7 @@ class CanalServiceTest {
         CrearCanalRequest sinSla = solicitudCanal("Nuevo", "NUEVO", "#7e22ce");
         sinSla.setSlaObjetivoMinutos(null);
         assertTrue(assertThrows(IllegalArgumentException.class, () -> canalService.crear(sinSla))
-                .getMessage().contains("SLA"));
+                .getMessage().contains("tiempo objetivo"));
 
         CrearCanalRequest umbralAlto = solicitudCanal("Nuevo", "NUEVO", "#7e22ce");
         umbralAlto.setUmbralAmbarPorcentaje(100);

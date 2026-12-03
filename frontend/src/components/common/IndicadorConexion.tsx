@@ -25,7 +25,8 @@ const ESTILOS: Record<Estado, { texto: string; caja: string; punto: string }> = 
     punto: 'bg-secondary animate-pulse',
   },
   'sin-conexion': {
-    texto: 'Sin conexión con el servidor',
+    // Lenguaje operativo de cocina en lugar de mencionar "el servidor".
+    texto: 'Sin conexión con cocina',
     caja: 'bg-error text-on-error border-error',
     punto: 'bg-on-error',
   },

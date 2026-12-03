@@ -143,8 +143,8 @@ export const AnularItemDialog: FC<{
     } catch (err: any) {
       const respuesta = err.response;
       if (!respuesta) {
-        // Sin respuesta del servidor: se mantiene el diálogo para reintentar sin perder el motivo elegido
-        showToast('No se pudo anular el ítem. Revise la conexión e intente de nuevo.', 'error');
+        // Sin respuesta de cocina: se mantiene el diálogo para reintentar sin perder el motivo elegido
+        showToast('No se pudo anular el plato. Revise la conexión e intente de nuevo.', 'error');
       } else if (
         respuesta.status === 403 &&
         String(respuesta.data?.codigo ?? '').startsWith('AUTORIZACION_ADMIN')
@@ -156,15 +156,15 @@ export const AnularItemDialog: FC<{
           respuesta.data?.codigo === 'AUTORIZACION_ADMIN_BLOQUEADA' ? 'error' : 'warning',
         );
       } else if (respuesta.status === 409 && respuesta.data?.item) {
-        // Cocina cambió el ítem mientras el mozo decidía: de su estado depende la merma, se decide de nuevo
+        // Cocina cambió el plato mientras el mozo decidía: de su estado depende la merma, se decide de nuevo
         const actual = respuesta.data.item.estado as string;
         showToast(
-          `El ítem ahora está "${etiquetaEstado(actual)}". Revise y vuelva a intentarlo.`,
+          `El plato ahora está "${etiquetaEstado(actual)}". Revise y vuelva a intentarlo.`,
           'warning',
         );
         onResuelto();
       } else {
-        showToast(respuesta.data?.mensaje ?? 'No se pudo anular el ítem.', 'warning');
+        showToast(respuesta.data?.mensaje ?? 'No se pudo anular el plato.', 'warning');
         onResuelto();
       }
     } finally {
@@ -177,12 +177,12 @@ export const AnularItemDialog: FC<{
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Anular ítem"
+        aria-label="Anular plato"
         data-dialogo-anular
         className="bg-surface-container-lowest w-full max-w-sm rounded-2xl shadow-2xl border border-surface-container-high p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto"
       >
         <div>
-          <h2 className="font-headline font-bold text-lg">¿Anular este ítem?</h2>
+          <h2 className="font-headline font-bold text-lg">¿Anular este plato?</h2>
           <p className="text-sm text-on-surface-variant mt-1">
             {item.cantidad}× {item.platoNombre} · {pedido.codigoCorrelativo} ·{' '}
             {etiquetaEstado(item.estadoItem)}
@@ -223,7 +223,7 @@ export const AnularItemDialog: FC<{
           }`}
         >
           {habraMerma
-            ? `Cocina ya empezó este ítem: la anulación se registrará como merma y la estación recibirá un aviso.${
+            ? `Cocina ya empezó este plato: la anulación se registrará como merma y la estación recibirá un aviso.${
                 requiereAutorizacion ? ' Requiere la autorización de un administrador.' : ''
               }`
             : 'Aún no se inició: se retira de la estación sin registrar merma.'}
@@ -275,7 +275,7 @@ export const AnularItemDialog: FC<{
             disabled={!motivo || !autorizacionCompleta || enviando}
             className="px-4 py-2 rounded-lg bg-error text-on-error text-xs font-bold disabled:opacity-50"
           >
-            {enviando ? 'ANULANDO…' : 'ANULAR ÍTEM'}
+            {enviando ? 'ANULANDO…' : 'ANULAR PLATO'}
           </button>
         </div>
       </div>

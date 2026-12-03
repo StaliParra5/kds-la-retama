@@ -208,7 +208,7 @@ class AtencionServiceTest {
         when(pedidoService.pedidosDeAtencion(70L)).thenReturn(List.of(pedidoConItems("DESPACHADO", "LISTO", "RECIBIDO")));
 
         OperacionNoPermitidaException ex = assertThrows(OperacionNoPermitidaException.class, () -> atencionService.liberar(13L, "angie"));
-        assertTrue(ex.getMessage().contains("faltan 2 ítems"));
+        assertTrue(ex.getMessage().contains("faltan 2 platos"));
         verify(atencionRepository, never()).save(any());
     }
 

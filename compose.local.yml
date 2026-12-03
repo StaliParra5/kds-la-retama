@@ -1,8 +1,10 @@
-# Docker Compose para entorno local del Sistema KDS (La Retama Restaurante)
+# Docker Compose para entorno local y E2E del Sistema KDS (La Retama Restaurante - Sprint 4)
 # Estrategia de diseño:
-# - Servicio 'db' siempre disponible en puerto 5432 con healthcheck nativo de Postgres.
-# - Servicio 'backend' opcional mediante profile 'full' para ejecutar el stack completo en contenedor,
-#   o permitir desarrollo híbrido conectando Spring Boot/Maven directamente al Postgres local.
+# - Servicio 'db' en puerto 5433 (host) -> 5432 (interno) con zona horaria America/Lima y healthcheck nativo.
+# - Servicio 'backend' sin profiles para levantar el stack completo directamente con `up -d --build`
+#   sin requerir banderas adicionales, manteniendo compatibilidad con desarrollo híbrido si se detiene backend/frontend.
+# - Servicio 'frontend' tras Nginx Alpine exponiendo el puerto 5173 y actuando como proxy inverso
+#   para peticiones REST (/api/) y WebSockets STOMP nativos (/ws) hacia http://backend:8080 en la red Docker.
 services:
   db:
     image: postgres:16-alpine
@@ -35,7 +37,7 @@ services:
       dockerfile: Dockerfile
     container_name: kds-backend
     restart: unless-stopped
-    profiles: ["full", "backend"]
+    # Sin profiles: asegura que `docker compose up` inicie todo el stack E2E de forma predecible
     depends_on:
       db:
         condition: service_healthy
@@ -56,6 +58,20 @@ services:
       # HU018: dirección con la que el servidor comprueba su salida a internet (responde vacío). Para simular la caída
       # de internet en una prueba, se apunta a una dirección que no responde (ver README de scripts/e2e)
       KDS_INTERNET_URL: ${KDS_INTERNET_URL:-http://connectivitycheck.gstatic.com/generate_204}
+    networks:
+      - kds-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: kds-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # Expone la SPA React en 5173 con Nginx haciendo proxy inverso de /api y WebSocket nativo /ws hacia backend:8080
+      - "${FRONTEND_PORT:-5173}:80"
     networks:
       - kds-network
 

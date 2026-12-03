@@ -6,13 +6,13 @@ import jakarta.validation.constraints.NotNull;
 
 public class ActualizarSlaRequest {
 
-    @NotNull(message = "El SLA objetivo es obligatorio")
-    @Min(value = 1, message = "El SLA objetivo debe ser de al menos 1 minuto")
+    @NotNull(message = "El tiempo objetivo es obligatorio")
+    @Min(value = 1, message = "El tiempo objetivo debe ser de al menos 1 minuto")
     private Integer slaObjetivoMinutos;
 
-    // HU025 (HU037 Esc. 3): porcentaje del SLA en que el semáforo pasa a ámbar; null conserva el actual
-    @Min(value = 1, message = "El umbral ámbar debe ser al menos 1 % del SLA")
-    @Max(value = 99, message = "El umbral ámbar debe ser menor al 100 % del SLA")
+    // Porcentaje del tiempo objetivo en que el semáforo pasa a ámbar; null conserva el actual.
+    @Min(value = 1, message = "El umbral ámbar debe ser al menos 1 % del tiempo objetivo")
+    @Max(value = 99, message = "El umbral ámbar debe ser menor al 100 % del tiempo objetivo")
     private Integer umbralAmbarPorcentaje;
 
     public ActualizarSlaRequest() {}

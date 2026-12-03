@@ -8,8 +8,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { apiClient } from '../api/client';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
-import { TopAppBar } from '../components/common/TopAppBar';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { useToast } from '../context/ToastContext';
 import type { CategoriaPlato, Estacion, Plato } from '../types';
 
@@ -210,11 +209,11 @@ export const AdminProductosPage: React.FC = () => {
     }
     const tiempoNum = Number.parseInt(tiempoEstandar, 10);
     if (Number.isNaN(tiempoNum) || tiempoNum <= 0) {
-      setErrorForm('El tiempo estándar debe ser mayor a 0 minutos (HU023).');
+      setErrorForm('El tiempo de preparación debe ser mayor a 0 minutos.');
       return;
     }
     if (!estacionId) {
-      setErrorForm('Debe asignar una estación de cocina obligatoria (HU003).');
+      setErrorForm('Debe asignar una estación de cocina obligatoria.');
       return;
     }
     if (!categoriaId) {
@@ -235,10 +234,8 @@ export const AdminProductosPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-6">
         {/* Cabecera y Resumen de Telemetría (Design System Stitch) */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -246,7 +243,7 @@ export const AdminProductosPage: React.FC = () => {
               Catálogo de Platos y Rutas de Menú
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Configuración de Platos, Estaciones de Cocina y Tiempos Estándar SLA (HU003 & HU023)
+              Configuración de platos, estaciones de cocina y tiempos estándar de preparación
             </p>
           </div>
 
@@ -280,7 +277,7 @@ export const AdminProductosPage: React.FC = () => {
           <div className="bg-surface-container-lowest border border-surface-container-high rounded-xl p-4 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                Tiempo SLA Promedio
+                Tiempo de preparación promedio
               </span>
               <span className="material-symbols-outlined text-tertiary text-[20px]">schedule</span>
             </div>
@@ -421,7 +418,7 @@ export const AdminProductosPage: React.FC = () => {
                     <th className="py-3 px-4">Plato</th>
                     <th className="py-3 px-4">Categoría</th>
                     <th className="py-3 px-4">Estación Cocina</th>
-                    <th className="py-3 px-4 text-center">Tiempo SLA</th>
+                    <th className="py-3 px-4 text-center">Preparación</th>
                     <th className="py-3 px-4 text-right">Precio</th>
                     <th className="py-3 px-4 text-center">Disponibilidad</th>
                     <th className="py-3 px-4 text-right">Acciones</th>
@@ -542,7 +539,7 @@ export const AdminProductosPage: React.FC = () => {
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {/* Modal / Slide-over para Nuevo / Editar Plato (HU003 & HU023) */}
       {modalOpen && (
@@ -622,7 +619,7 @@ export const AdminProductosPage: React.FC = () => {
                     htmlFor="plato-estacion"
                     className="block text-xs font-bold text-on-surface uppercase mb-1"
                   >
-                    Estación Cocina * (HU003)
+                    Estación Cocina *
                   </label>
                   <select
                     id="plato-estacion"
@@ -668,7 +665,7 @@ export const AdminProductosPage: React.FC = () => {
                     htmlFor="plato-tiempo-sla"
                     className="block text-xs font-bold text-on-surface uppercase mb-1"
                   >
-                    Tiempo SLA Minutos * (HU023)
+                    Tiempo de preparación (min) *
                   </label>
                   <input
                     id="plato-tiempo-sla"
@@ -707,7 +704,7 @@ export const AdminProductosPage: React.FC = () => {
                   htmlFor="plato-modificador-nuevo"
                   className="block text-xs font-bold text-on-surface uppercase mb-1"
                 >
-                  Modificadores (HU008)
+                  Modificadores
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -782,8 +779,6 @@ export const AdminProductosPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      <LaRetamaWatermark />
-    </div>
+    </AdminLayout>
   );
 };

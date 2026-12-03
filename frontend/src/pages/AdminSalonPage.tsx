@@ -7,7 +7,7 @@ import axios from 'axios';
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
 import { useRecargaAgrupada, useTiempoReal } from '../api/tiempoReal';
-import { TopAppBar } from '../components/common/TopAppBar';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { useToast } from '../context/ToastContext';
 import type { AtencionMesa, EstadoMesaSalon, MesaSalon, VistaSalon } from '../types';
 import { ESTILO_ESTADO, minutosDesde } from '../utils/cocina';
@@ -133,15 +133,13 @@ export const AdminSalonPage: React.FC = () => {
   const conteo = (estado: EstadoMesaSalon) => todas.filter((m) => m.estado === estado).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-5">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="font-headline font-bold text-2xl tracking-tight">Vista de Salón</h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Estado de las mesas por zona · solo lectura (HU048)
+              Estado de las mesas por zona · solo lectura
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -275,7 +273,7 @@ export const AdminSalonPage: React.FC = () => {
             </section>
           ))
         )}
-      </main>
+      </div>
 
       {/* HU048 Escenarios 4 y 5: detalle de la mesa, sin acciones que modifiquen */}
       {mesaActual && (
@@ -478,7 +476,7 @@ export const AdminSalonPage: React.FC = () => {
           </form>
         </div>
       )}
-    </div>
+    </AdminLayout>
   );
 };
 

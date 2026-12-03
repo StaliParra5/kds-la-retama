@@ -89,7 +89,8 @@ export const useTiempoReal = ({
         setConectado(false);
         void cliente.deactivate();
         if (sesionAceptada) {
-          setRechazo(frame.headers.message ?? 'El servidor rechazó la suscripción.');
+          // Aviso legible en sala/cocina sin tecnicismos de protocolo.
+          setRechazo(frame.headers.message ?? 'No se pudo activar la actualización en vivo.');
         } else {
           cerrarSesionExpirada();
         }

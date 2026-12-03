@@ -1,9 +1,14 @@
 package pe.isil.kds;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import pe.isil.kds.model.DetallePedido;
 import pe.isil.kds.model.EstadoItem;
+import pe.isil.kds.service.ConfiguracionCocinaService;
 import pe.isil.kds.service.SecuenciacionService;
 
 import java.time.Clock;
@@ -11,12 +16,25 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class SecuenciacionServiceTest {
 
     private static final LocalDateTime ENVIO = LocalDateTime.of(2026, 12, 1, 13, 0);
 
-    private final SecuenciacionService servicio = new SecuenciacionService(Clock.systemDefaultZone());
+    @Mock
+    private ConfiguracionCocinaService configuracionCocina;
+
+    private SecuenciacionService servicio;
+
+    @BeforeEach
+    void setUp() {
+        servicio = new SecuenciacionService(Clock.systemDefaultZone(), configuracionCocina);
+        // Los escenarios clásicos de HU024 aplican cuando la opción está encendida
+        when(configuracionCocina.secuenciacionActiva()).thenReturn(true);
+    }
 
     private DetallePedido item(int tiempo, int cantidad) {
         DetallePedido d = new DetallePedido();
@@ -74,5 +92,20 @@ class SecuenciacionServiceTest {
         // espera = 10 - 6 = 4 (con la cantidad multiplicada sería 10 - 12 < 0)
         assertEquals(ENVIO.plusMinutes(4), dos.getHoraDisparo());
         assertEquals(EstadoItem.EN_ESPERA, dos.getEstadoItem());
+    }
+
+    @Test
+    @DisplayName("Secuenciación desactivada: los platos rápidos no esperan al lento y entran directo en RECIBIDO")
+    void desactivada_todosEntranComoRecibidoSinHoraDisparo() {
+        when(configuracionCocina.secuenciacionActiva()).thenReturn(false);
+        DetallePedido rapido = item(4, 1);
+        DetallePedido lento = item(14, 1);
+
+        servicio.secuenciar(List.of(rapido, lento), ENVIO);
+
+        assertEquals(EstadoItem.RECIBIDO, rapido.getEstadoItem());
+        assertNull(rapido.getHoraDisparo());
+        assertEquals(EstadoItem.RECIBIDO, lento.getEstadoItem());
+        assertNull(lento.getHoraDisparo());
     }
 }

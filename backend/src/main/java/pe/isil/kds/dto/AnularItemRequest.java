@@ -12,12 +12,10 @@ import pe.isil.kds.model.MotivoAnulacion;
  */
 public class AnularItemRequest {
 
-    // Escenario 3: sin motivo no se confirma la anulación (el servidor lo exige aunque la pantalla ya lo bloquee)
-    @NotNull(message = "Seleccione un motivo para anular el ítem")
+    @NotNull(message = "Seleccione un motivo para anular el plato")
     private MotivoAnulacion motivo;
 
-    // Estado que el mozo ve; si ya cambió se responde 409, porque de él depende si la anulación genera merma
-    @NotNull(message = "El estado actual del ítem es obligatorio")
+    @NotNull(message = "El estado actual del plato es obligatorio")
     private EstadoItem estadoActual;
 
     // D36: usuario y clave de autorización (PIN de 6 dígitos, no su contraseña) del administrador que autoriza

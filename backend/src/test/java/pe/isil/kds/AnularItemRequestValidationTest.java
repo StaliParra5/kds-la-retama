@@ -33,7 +33,7 @@ class AnularItemRequestValidationTest {
                 validator.validate(new AnularItemRequest(EstadoItem.EN_PREPARACION, null));
 
         assertEquals(1, errores.size());
-        assertEquals("Seleccione un motivo para anular el ítem", errores.iterator().next().getMessage());
+        assertEquals("Seleccione un motivo para anular el plato", errores.iterator().next().getMessage());
     }
 
     @Test

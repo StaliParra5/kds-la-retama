@@ -1,0 +1,11 @@
+# Archivos y directorios excluidos de la imagen Docker de Frontend (KDS)
+# Previene copiar dependencias del host o archivos temporales a la capa de compilación
+node_modules
+dist
+.vite
+coverage
+.git
+.gitignore
+*.log
+.DS_Store
+.directory

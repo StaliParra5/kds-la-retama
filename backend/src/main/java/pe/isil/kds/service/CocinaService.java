@@ -39,9 +39,9 @@ public class CocinaService {
         if (!estacionRepository.existsById(estacionId)) {
             throw new RecursoNoEncontradoException("Estación no encontrada con ID: " + estacionId);
         }
-        // Un cocinero solo consulta la cola de la estación vinculada a su terminal (D6/D8)
+        // Un cocinero solo consulta la cola de la estación vinculada a su pantalla.
         if (sesion.tieneRol("COCINERO") && !Objects.equals(sesion.estacionId(), estacionId)) {
-            throw new AccessDeniedException("Esta terminal está vinculada a otra estación.");
+            throw new AccessDeniedException("Esta pantalla está vinculada a otra estación.");
         }
         return detalleRepository.findByEstacionIdAndEstadoItemInOrderByPedidoFechaEnvioCocinaAscIdAsc(estacionId, ESTADOS_EN_COLA)
                 .stream().map(ItemCocinaMapper::aDto).toList();

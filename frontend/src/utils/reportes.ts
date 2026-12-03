@@ -11,20 +11,27 @@ export const useReporte = <T>(
   rango: RangoFechas,
   extra: Record<string, string | number | undefined> = {},
 ) => {
-  const invalido = rangoInvalido(rango) || rango.desde === '' || rango.hasta === '';
+  const fechasIncompletas = rango.desde === '' || rango.hasta === '';
+  const invalido = rangoInvalido(rango) || fechasIncompletas;
   const consulta = useQuery<T>({
     queryKey: ['reporte', ruta, rango.desde, rango.hasta, extra],
     queryFn: async () =>
       (await apiClient.get(`/reportes/${ruta}`, { params: { ...rango, ...extra } })).data,
     enabled: !invalido,
   });
-  const error = consulta.error
-    ? axios.isAxiosError(consulta.error)
-      ? (consulta.error.response?.data?.mensaje ?? 'No se pudo generar el reporte.')
-      : 'No se pudo generar el reporte.'
-    : null;
+  const error = fechasIncompletas
+    ? 'Seleccione las fechas Desde y Hasta para consultar este reporte.'
+    : consulta.error
+      ? axios.isAxiosError(consulta.error)
+        ? (consulta.error.response?.data?.mensaje ?? 'No se pudo generar el reporte.')
+        : 'No se pudo generar el reporte.'
+      : null;
   return { ...consulta, invalido, mensajeError: error };
 };
 
 export const minutos = (valor: number): string => `${valor.toFixed(1)} min`;
 export const porcentaje = (valor: number): string => `${valor.toFixed(1)} %`;
+
+/** Alterna la inclusión de una clave dentro de la selección múltiple para gráficos de contraste. */
+export const alternarSeleccion = (actual: string[], clave: string): string[] =>
+  actual.includes(clave) ? actual.filter((c) => c !== clave) : [...actual, clave];

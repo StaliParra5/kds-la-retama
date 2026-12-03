@@ -469,3 +469,38 @@
   - Ajuste de HU026 Esc. 4 (2026-12-01): una adición pendiente de la mesa devuelve a En preparación al pedido Listo (D45). Backend: `EstadoPedido.derivar(..., adicionPendiente)`, `AdicionesPedido` (reevalúa los pedidos anteriores de la atención al crear la adición y al cambiar su estado), validación de despacho y `itemsAdicionPendientes` en `GET /pase`. Frontend: el pase indica "Esperando la adición de la mesa". Pruebas: `AdicionesPedidoTest`, `EstadoPedidoTest`, `CicloVidaItemServiceTest`, `smoke_hu026_027.cjs` y las evidencias.
   - Ajuste de HU022 Esc. 3 (2026-12-01): `DisparoAutomaticoService` (tarea programada) registra la transición a "Disparar ahora" con el Sistema como responsable al llegar la hora de disparo; migración `V27__disparo_automatico.sql` (`detalles_pedido.disparado_en` e índice parcial). Pruebas: `DisparoAutomaticoServiceTest`, `smoke_hu024.cjs` y las evidencias (captura del historial).
 
+---
+
+## Fase 8: Sprint 5 — UX Admin con Sidebar Izquierda, Macro KPIs y Contraste Analítico
+
+- [x] **TASK-088 [FE] Navegación Admin en barra lateral izquierda (`AdminLayout` y `AdminSidebar`)**
+  - Crear `frontend/src/components/common/AdminSidebar.tsx` y `AdminLayout.tsx` con menú lateral izquierdo fijo en escritorio (`240px`) y cajón colapsable en pantallas pequeñas, manteniendo lenguaje gastronómico formal (`Reportes`, `Salón y Menú`, `Sistema`) y el usuario/cierre de sesión abajo.
+  - Migrar todas las páginas `/admin/*` (`AdminSalonPage`, `AdminProductosPage`, `AdminEstacionesPage`, `AdminMesasPage`, `AdminMozosPage`, `AdminCanalesPage`, `AdminConfiguracionPage`, `AdminMiClavePage` y `LayoutReporte`) para usar `AdminLayout`, preservando `TopAppBar` intacta en `/comandero`, `/cocina`, `/pase` y `/pase/externo`.
+
+- [x] **TASK-089 [BE] Macro KPIs y ordenamiento por criticidad en `ReporteRepository` y `ReporteService`**
+  - Añadir agregaciones SQL y cálculo en servicio de `MacroPreparacionDto` (`cumplimientoPct`, `promedioRealMin`, `promedioEstandarMin`, `totalPlatos`, `diaCritico`, `turnoCritico`) y su equivalente macro en `DespachoCanalDto`, `FranjasDto` y `AnulacionesDto`.
+  - Ordenar por defecto `preparacion` por mayor desviación porcentual descendente para destacar de inmediato los cuellos de botella.
+
+- [x] **TASK-090 [BE] Motor y endpoint de Contraste Analítico (`GET /api/v1/reportes/{tipo}/contraste`)**
+  - Definir `DimensionContraste` (`DIA_SEMANA`, `TURNO`, `CANAL`, `EVOLUCION_DIARIA`, `RESPONSABLE`) y DTO `ContrasteReporteDto`.
+  - Implementar consultas parametrizadas en `ReporteRepository` y agregación comparativa (`seleccion` vs `referencia` vs `objetivo`, hallazgo y brecha pico/valle) en `ReporteService` para los 4 reportes.
+  - Exponer `contraste(...)` en `ReporteController` con validación de fechas y dimensiones permitidas.
+
+- [x] **TASK-091 [BE] Exportación Excel multi-hoja (Tabla principal + Hoja de Contraste)**
+  - Extender `ExcelReporteWriter` para soportar múltiples `TablaReporte` en un mismo libro `.xlsx` cuando el usuario exporta con una dimensión de contraste y/o selección activa (`?dimension=&ids=`).
+
+- [x] **TASK-092 [FE] Refactor UX de 3 zonas y Contraste en `/admin/reportes/preparacion`**
+  - Implementar en `AdminReportePreparacionPage` + componente reutilizable `PanelContrasteReporte`:
+    - Strip superior de 4 Macro KPIs (`% dentro del estándar`, `Real vs estándar`, `Turno crítico`, `Día crítico`).
+    - Tabla izquierda con selección por checkbox (multi-selección, botón "Limpiar selección") y semáforo visual de desviación.
+    - Arriba a la derecha: gráfica enfocada en Top 10 platos críticos con botón `Ver todos` / `Ver Top 10` y barras limpias sin solapamiento.
+    - Caja intermedia de filtros de contraste (`Por día de semana`, `Por turno horario`, `Por canal`, `Evolución diaria`) + indicador de platos seleccionados.
+    - Abajo a la derecha: gráfica comparativa dual + tarjetas de hallazgos reales y medibles, cubriendo los 5 estados UI (`Loaded`, `Skeleton`, `Empty`, `Error`, `Interactive`).
+
+- [x] **TASK-093 [FE] Extensión del tablero de 3 zonas y Contraste a los otros 3 reportes**
+  - Adaptar `AdminReporteDespachoPage`, `AdminReporteFranjasPage` y `AdminReporteAnulacionesPage` al patrón de tabla seleccionable + gráfica principal + cajita de contraste + gráfica/métricas especiales y exportación Excel con el contraste activo.
+
+- [x] **TASK-094 [QA] Pruebas unitarias, Biome check y verificación en vivo Docker**
+  - Añadir cobertura JUnit 5 en `ReporteServiceTest` y `ExcelReporteWriterTest` para macros, contraste por dimensiones (`DIA_SEMANA`, `TURNO`, `CANAL`, `EVOLUCION_DIARIA`) y libro multi-hoja.
+  - Validar `tsc -b`, `biome check`, `mvn clean package -B`, reconstruir contenedores en `compose.local.yml`, revisar logs en vivo y ejecutar verificación E2E contra datos reales.
+

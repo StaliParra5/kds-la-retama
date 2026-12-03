@@ -110,25 +110,26 @@ public class AnulacionItemService {
     @Transactional
     public ItemCocinaDto anular(Long itemId, AnularItemRequest request, SesionKds sesion) {
         if (!sesion.tieneRol("MOZO", "EXPEDIDOR", "ADMIN")) {
-            throw new AccessDeniedException("Solo el mozo, el expedidor o el administrador pueden anular ítems.");
+            // Lenguaje gastronómico formal en avisos mostrados en salón y pase.
+            throw new AccessDeniedException("Solo el mozo, el expedidor o el administrador pueden anular platos.");
         }
         Long pedidoId = detalleRepository.findPedidoIdById(itemId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId));
-        // Bloquear el pedido antes de leer sus ítems: la lectura posterior ya es la vigente
+                .orElseThrow(() -> new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ")."));
+        // Bloquear el pedido antes de leer sus platos: la lectura posterior ya es la vigente
         pedidoRepository.bloquearPorId(pedidoId);
         DetallePedido item = detalleRepository.findById(itemId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ")."));
         Pedido pedido = item.getPedido();
 
         Usuario usuario = usuarioRepository.findByUsername(sesion.username())
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado: " + sesion.username()));
-        // Un ítem ajeno al mozo se informa como inexistente para no revelarlo
+        // Un plato ajeno al mozo se informa como inexistente para no revelarlo
         if (sesion.tieneRol("MOZO") && !PedidoService.visibleParaMozo(pedido, usuario)) {
-            throw new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId);
+            throw new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ").");
         }
         // El expedidor solo opera los pedidos externos; un pedido del comandero se informa como inexistente
         if (sesion.tieneRol("EXPEDIDOR") && !Boolean.TRUE.equals(pedido.getRegistroExterno())) {
-            throw new RecursoNoEncontradoException("Ítem no encontrado con ID: " + itemId);
+            throw new RecursoNoEncontradoException("Plato no encontrado (código " + itemId + ").");
         }
 
         EstadoItem origen = item.getEstadoItem();
@@ -136,17 +137,16 @@ public class AnulacionItemService {
             throw new EstadoDesactualizadoException(ItemCocinaMapper.aDto(item));
         }
         if (origen == EstadoItem.DESPACHADO) {
-            throw new OperacionNoPermitidaException("El ítem ya fue despachado y no se puede anular.");
+            throw new OperacionNoPermitidaException("El plato ya fue despachado y no se puede anular.");
         }
         if (origen == EstadoItem.ANULADO) {
-            throw new OperacionNoPermitidaException("El ítem ya está anulado.");
+            throw new OperacionNoPermitidaException("El plato ya está anulado.");
         }
 
         MotivoAnulacion motivo = request.getMotivo();
         boolean generaMerma = MotivoAnulacion.esIniciado(origen);
-        // D36: el motivo debe tener sentido para el estado (por ejemplo, "Plato con defecto" no aplica a un pendiente)
         if (!motivo.aplicaA(origen)) {
-            throw new IllegalArgumentException("El motivo '" + motivo.etiqueta() + "' no aplica a un ítem "
+            throw new IllegalArgumentException("El motivo '" + motivo.etiqueta() + "' no aplica a un plato "
                     + (generaMerma ? "que cocina ya inició." : "que cocina aún no inicia."));
         }
         // D36: si cocina ya lo empezó, la decisión no es del mozo ni del expedidor: autoriza un administrador
@@ -192,11 +192,11 @@ public class AnulacionItemService {
         IntentosFallidos previos = intentosVigentes(clave);
         if (previos != null && previos.cantidad() >= INTENTOS_MAXIMOS) {
             throw new AutorizacionAdminException("Demasiados intentos fallidos de autorización. Espere unos minutos o pida al "
-                    + "administrador que anule el ítem.", AutorizacionAdminException.BLOQUEADA);
+                    + "administrador que anule el plato.", AutorizacionAdminException.BLOQUEADA);
         }
         if (autorizacion == null || autorizacion.getUsuario() == null || autorizacion.getUsuario().isBlank()
                 || autorizacion.getClave() == null || autorizacion.getClave().isEmpty()) {
-            throw new AutorizacionAdminException("Cocina ya inició este ítem: para anularlo se requiere el usuario y la "
+            throw new AutorizacionAdminException("Cocina ya inició este plato: para anularlo se requiere el usuario y la "
                     + "clave de autorización de un administrador.", AutorizacionAdminException.REQUERIDA);
         }
         Optional<Usuario> admin = usuarioRepository.findByUsername(autorizacion.getUsuario().trim())

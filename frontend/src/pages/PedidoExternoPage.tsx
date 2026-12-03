@@ -249,7 +249,9 @@ export const PedidoExternoPage: React.FC = () => {
               <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                 Pase
               </p>
-              <h2 className="font-headline font-extrabold text-xl">Registrar pedido externo</h2>
+              <h2 className="font-headline font-extrabold text-xl">
+                Registrar pedido por teléfono o reparto
+              </h2>
             </div>
           </div>
           {/* Una sola barra de pestañas en vez de más botones: Recientes lista los pedidos y permite anular un ítem */}
@@ -671,14 +673,14 @@ export const PedidoExternoPage: React.FC = () => {
         <main data-recientes className="flex-1 max-w-3xl w-full mx-auto p-4 lg:p-6">
           <div className="bg-surface-container-lowest border border-surface-container-high rounded-2xl p-4">
             <h3 className="font-headline font-bold text-lg">
-              Pedidos externos de las últimas 24 horas
+              Pedidos por teléfono o reparto de las últimas 24 horas
             </h3>
             <p className="text-xs text-on-surface-variant mt-1">
-              Pulse "Anular" en un ítem para retirarlo del pedido.
+              Pulse "Anular" en un plato para retirarlo del pedido.
             </p>
             {recientes.length === 0 ? (
               <p data-sin-recientes className="text-sm text-on-surface-variant mt-4">
-                No hay pedidos externos en las últimas 24 horas.
+                No hay pedidos por teléfono o reparto en las últimas 24 horas.
               </p>
             ) : (
               <PedidosEnviados

@@ -34,15 +34,17 @@ public class DisparoAutomaticoService {
     private final PedidoRepository pedidoRepository;
     private final TrazabilidadService trazabilidadService;
     private final ApplicationEventPublisher eventPublisher;
+    private final ConfiguracionCocinaService configuracionCocina;
     private final Clock reloj;
 
     public DisparoAutomaticoService(DetallePedidoRepository detalleRepository, PedidoRepository pedidoRepository,
                                     TrazabilidadService trazabilidadService, ApplicationEventPublisher eventPublisher,
-                                    Clock reloj) {
+                                    ConfiguracionCocinaService configuracionCocina, Clock reloj) {
         this.detalleRepository = detalleRepository;
         this.pedidoRepository = pedidoRepository;
         this.trazabilidadService = trazabilidadService;
         this.eventPublisher = eventPublisher;
+        this.configuracionCocina = configuracionCocina;
         this.reloj = reloj;
     }
 
@@ -51,6 +53,10 @@ public class DisparoAutomaticoService {
             fixedDelayString = "${kds.secuenciacion.intervalo-ms:5000}")
     @Transactional
     public int dispararVencidos() {
+        // Si la secuenciación está apagada, evitamos consultar la base periódicamente sin necesidad
+        if (!configuracionCocina.secuenciacionActiva()) {
+            return 0;
+        }
         LocalDateTime ahora = LocalDateTime.now(reloj);
         List<ItemCocinaDto> avisos = new ArrayList<>();
         for (Long pedidoId : detalleRepository.idsPedidosConDisparoVencido(ahora)) {

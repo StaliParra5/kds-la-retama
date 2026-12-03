@@ -21,7 +21,15 @@ const claseEnlace = ({ isActive }: { isActive: boolean }) =>
       : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
   }`;
 
-// Reportes del administrador (HU028, HU029, HU035, HU036)
+// Traduce los roles internos a denominaciones formales de restaurante en el encabezado.
+const ETIQUETA_ROL: Record<string, string> = {
+  ADMIN: 'Administrador',
+  MOZO: 'Mozo',
+  COCINERO: 'Cocinero',
+  EXPEDIDOR: 'Expedidor',
+};
+
+// Reportes del administrador
 const ENLACES_REPORTES: EnlaceNav[] = [
   { to: '/admin/reportes/despacho', icono: 'local_shipping', texto: 'Despacho por canal' },
   { to: '/admin/reportes/preparacion', icono: 'timer', texto: 'Preparación por plato' },
@@ -44,7 +52,9 @@ const enlacesPorRol = (rol: string | undefined): EnlaceNav[] => {
     { to: '/admin/estaciones', icono: 'skillet', texto: 'Estaciones', visible: admin },
     { to: '/admin/mesas', icono: 'table_restaurant', texto: 'Mesas & Zonas', visible: admin },
     { to: '/admin/mozos', icono: 'badge', texto: 'Mozos', visible: admin },
-    { to: '/admin/canales', icono: 'timer', texto: 'Canales & SLA', visible: admin },
+    { to: '/admin/canales', icono: 'timer', texto: 'Canales y tiempos', visible: admin },
+    // Configuración operativa de cocina: sincronización de platos y ventana para deshacer
+    { to: '/admin/configuracion', icono: 'tune', texto: 'Configuración', visible: admin },
     // HU049: clave de autorización para anular ítems iniciados
     { to: '/admin/mi-clave', icono: 'password', texto: 'Mi clave', visible: admin },
   ];
@@ -106,7 +116,7 @@ export const TopAppBar: React.FC = () => {
           </div>
           <div>
             <h1 className="font-headline font-bold text-base leading-tight tracking-tight text-on-surface">
-              La Retama <span className="text-primary font-extrabold">KDS</span>
+              La Retama
             </h1>
             <p className="text-[11px] font-medium text-on-surface-variant leading-none">
               Gestión Gastronómica
@@ -114,11 +124,11 @@ export const TopAppBar: React.FC = () => {
           </div>
         </div>
 
-        {/* Indicador de Conexión LAN */}
+        {/* Estado operativo visible sin tecnicismos de red ni siglas de terminal */}
         <div className="hidden 2xl:flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1 rounded-full border border-surface-container-high">
           <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
           <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-            LAN KDS-01 • En línea
+            Cocina en línea
           </span>
         </div>
       </div>
@@ -195,7 +205,7 @@ export const TopAppBar: React.FC = () => {
               {user?.nombreCompleto || 'Usuario'}
             </p>
             <span className="text-[10px] font-bold text-primary tracking-wide">
-              {user?.rol || 'OPERADOR'}
+              {(user?.rol && ETIQUETA_ROL[user.rol]) || 'Personal'}
             </span>
           </div>
         </div>

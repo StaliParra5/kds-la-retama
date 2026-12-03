@@ -60,6 +60,14 @@ export const FiltrosReporte: React.FC<Props> = ({ rango, onCambio, children }) =
       </label>
       {children}
     </div>
+    {(rango.desde === '' || rango.hasta === '') && (
+      <p
+        role="alert"
+        className="p-3 bg-error-container text-on-error-container text-xs rounded-lg border border-error/20 font-medium"
+      >
+        Indique las fechas Desde y Hasta para generar el reporte.
+      </p>
+    )}
     {rangoInvalido(rango) && (
       <p
         role="alert"

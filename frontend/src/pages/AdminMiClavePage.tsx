@@ -7,8 +7,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { apiClient } from '../api/client';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
-import { TopAppBar } from '../components/common/TopAppBar';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { useToast } from '../context/ToastContext';
 
 const campo =
@@ -59,17 +58,15 @@ export const AdminMiClavePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-lg w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-lg">
+      <div className="flex flex-col gap-6">
         <div>
           <h1 className="font-headline font-bold text-2xl tracking-tight">
             Mi clave de autorización
           </h1>
           <p className="text-sm text-on-surface-variant mt-1">
-            Con esta clave de 6 dígitos autoriza que un mozo o el expedidor anule un ítem que cocina
-            ya inició. Es distinta de la contraseña de su cuenta.
+            Con esta clave de 6 dígitos autoriza que un mozo o el expedidor anule un plato que
+            cocina ya inició. Es distinta de la contraseña de su cuenta.
           </p>
         </div>
 
@@ -136,9 +133,7 @@ export const AdminMiClavePage: React.FC = () => {
             {guardando ? 'GUARDANDO…' : estado?.configurada ? 'CAMBIAR CLAVE' : 'CREAR CLAVE'}
           </button>
         </form>
-      </main>
-
-      <LaRetamaWatermark />
-    </div>
+      </div>
+    </AdminLayout>
   );
 };

@@ -9,7 +9,7 @@ public class CambiarEstadoItemRequest {
     private EstadoItem estadoDestino;
 
     // Estado que el cliente ve en pantalla; si ya cambió en el servidor se responde 409 (HU013 Esc. 6)
-    @NotNull(message = "El estado actual del ítem es obligatorio")
+    @NotNull(message = "El estado actual del plato es obligatorio")
     private EstadoItem estadoActual;
 
     // HU014 Esc. 3: el cocinero confirmó iniciar un ítem En espera antes de su hora de disparo

@@ -8,8 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import React, { useState } from 'react';
 import { apiClient } from '../api/client';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
-import { TopAppBar } from '../components/common/TopAppBar';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { useToast } from '../context/ToastContext';
 import type { Mozo, Zona } from '../types';
 
@@ -178,18 +177,15 @@ export const AdminMozosPage: React.FC = () => {
   const activos = mozos.filter((m) => m.activo).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="font-headline font-bold text-2xl text-on-surface tracking-tight">
               Gestión de Mozos
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Personal de sala, acceso por PIN y estado (HU042) · {activos} activos de{' '}
-              {mozos.length}
+              Personal de sala, acceso por PIN y estado · {activos} activos de {mozos.length}
             </p>
           </div>
           <button
@@ -321,7 +317,7 @@ export const AdminMozosPage: React.FC = () => {
             ))}
           </div>
         )}
-      </main>
+      </div>
 
       {form && (
         <Dialogo
@@ -563,9 +559,7 @@ export const AdminMozosPage: React.FC = () => {
           </div>
         </Dialogo>
       )}
-
-      <LaRetamaWatermark />
-    </div>
+    </AdminLayout>
   );
 };
 

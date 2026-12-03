@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,10 +15,10 @@ import pe.isil.kds.dto.ConfiguracionCocinaDto;
 import pe.isil.kds.service.ConfiguracionCocinaService;
 
 /**
- * Configuración de cocina (HU033). La consulta es para cualquier usuario con sesión (la pantalla de estación la
- * necesita para mostrar la cuenta regresiva de "Deshacer"); el cambio, solo para el administrador.
+ * Configuración de cocina (HU033 y HU024). La consulta es para cualquier usuario con sesión (cocina lee
+ * la ventana de "Deshacer"); modificar la ventana o la sincronización automática requiere rol ADMIN.
  */
-@Tag(name = "Configuración de cocina", description = "Ventana para deshacer cambios de estado")
+@Tag(name = "Configuración de cocina", description = "Ventana para deshacer cambios de estado y sincronización de platos")
 @RestController
 @RequestMapping("/api/v1/configuracion/cocina")
 public class ConfiguracionCocinaController {
@@ -28,16 +29,20 @@ public class ConfiguracionCocinaController {
         this.service = service;
     }
 
-    @Operation(summary = "Ventana en segundos para deshacer el último cambio de estado (HU033)")
+    @Operation(summary = "Consultar ventana de deshacer (HU033) y estado de secuenciación en cocina (HU024)")
     @GetMapping
     public ResponseEntity<ConfiguracionCocinaDto> obtener() {
         return ResponseEntity.ok(service.obtener());
     }
 
-    @Operation(summary = "Cambiar la ventana para deshacer, entre 5 y 120 segundos (HU033, Admin)")
+    @Operation(summary = "Actualizar ventana de deshacer (5–120 s) y/o activar o desactivar la secuenciación automática (Admin)")
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping
-    public ResponseEntity<ConfiguracionCocinaDto> actualizar(@Valid @RequestBody ConfiguracionCocinaDto request) {
-        return ResponseEntity.ok(service.actualizar(request.getVentanaRecallSegundos()));
+    public ResponseEntity<ConfiguracionCocinaDto> actualizar(
+            @Valid @RequestBody ConfiguracionCocinaDto request,
+            Authentication authentication) {
+        // Se pasa la identidad del admin para auditar en historial si apaga la secuenciación y libera ítems
+        String username = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(service.actualizar(request, username));
     }
 }

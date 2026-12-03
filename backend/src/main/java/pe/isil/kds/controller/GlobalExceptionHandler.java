@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -50,6 +51,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage());
+    }
+
+    // Evita devolver HTTP 500 cuando un parámetro numérico en query (ej. ?dia=abc) no se puede convertir.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Parámetro inválido",
+                "El parámetro '" + ex.getName() + "' tiene un formato no válido.");
     }
 
     @ExceptionHandler(OperacionNoPermitidaException.class)
@@ -136,8 +144,8 @@ public class GlobalExceptionHandler {
         log.error("Error no controlado capturado por GlobalExceptionHandler: ", ex);
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                "Error interno del servidor",
-                "Ha ocurrido un error inesperado al procesar la solicitud. Por favor contacte al soporte técnico."
+                "Error inesperado en el sistema",
+                "Ha ocurrido un problema inesperado al procesar la solicitud. Por favor, intente nuevamente o avise al administrador."
         );
     }
 

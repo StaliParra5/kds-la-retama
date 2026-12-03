@@ -214,10 +214,10 @@ export const CocinaPage: React.FC = () => {
   // HU033: deshace el último cambio del ítem; la estación y el pase lo reciben por tiempo real
   const deshacer = async (item: ItemCocina) => {
     if (estadosLocales[item.id]) return;
-    // HU038 Esc. 4: sin conexión no se intenta deshacer
     if (!conectado) {
+      // Lenguaje operativo de cocina en avisos de desconexión.
       showToast(
-        'Sin conexión con el servidor: no se pudo deshacer. Espere a que se reconecte.',
+        'Sin conexión con cocina: no se pudo deshacer. Espere a que se reconecte.',
         'error',
       );
       return;
@@ -298,7 +298,7 @@ export const CocinaPage: React.FC = () => {
           'warning',
         );
       } else {
-        showToast(respuesta?.data?.mensaje ?? 'No se pudo cambiar el estado del ítem.', 'error');
+        showToast(respuesta?.data?.mensaje ?? 'No se pudo cambiar el estado del plato.', 'error');
       }
     } finally {
       if (sigueEnLaEstacion()) {
@@ -310,23 +310,22 @@ export const CocinaPage: React.FC = () => {
     }
   };
 
-  // HU038 Esc. 4: sin conexión con el servidor el cambio no se puede guardar; se avisa y no se intenta
   const avisarSinConexion = () =>
     showToast(
-      'Sin conexión con el servidor: el cambio no se registró. Espere a que se reconecte.',
+      'Sin conexión con cocina: el cambio no se registró. Espere a que se reconecte.',
       'error',
     );
 
   const alTocar = (item: ItemCocina) => {
     if (estadosLocales[item.id]) {
-      return; // ya hay un cambio en curso para este ítem
+      return; // ya hay un cambio en curso para este plato
     }
     if (!conectado) {
       avisarSinConexion();
       return;
     }
     if (item.estado === 'LISTO') {
-      showToast('El ítem ya está listo: el despacho se confirma desde el pase.', 'info');
+      showToast('El plato ya está listo: el despacho se confirma desde el pase.', 'info');
       return;
     }
     if (item.estado === 'ANULADO') {
@@ -426,7 +425,7 @@ export const CocinaPage: React.FC = () => {
               {filtroCanal
                 ? `${pedidosMostrados} de ${totalPedidos} pedidos activos`
                 : `${totalPedidos} ${totalPedidos === 1 ? 'pedido activo' : 'pedidos activos'}`}{' '}
-              · {colaFiltrada.length} {colaFiltrada.length === 1 ? 'ítem' : 'ítems'}
+              · {colaFiltrada.length} {colaFiltrada.length === 1 ? 'plato' : 'platos'}
             </span>
             {/* Sin estación no hay a qué conectarse: el indicador solo aparece con estación.
                 HU038 Esc. 1, 5 y 6: misma insignia de conexión con el servidor que el comandero y el pase */}
@@ -540,11 +539,11 @@ export const CocinaPage: React.FC = () => {
             <span className="material-symbols-outlined text-[48px] text-outline mb-2">
               link_off
             </span>
-            <p className="font-bold">Esta terminal no está vinculada a una estación</p>
+            <p className="font-bold">Esta pantalla no está vinculada a una estación</p>
             <p className="text-sm text-on-surface-variant mt-1 max-w-md">
-              La vinculación se guarda en el navegador de esta PC. El administrador debe entrar en
-              este mismo navegador, ir a Estaciones › Vincular PC y luego usted vuelve a ingresar
-              con su PIN. Vincular desde otra PC u otro navegador no aplica a esta terminal.
+              La vinculación se guarda directamente en este equipo. El administrador debe ingresar
+              desde esta misma pantalla, ir a Estaciones › Vincular pantalla y luego usted vuelve a
+              entrar con su PIN.
             </p>
           </div>
         ) : isLoading ? (
@@ -588,7 +587,7 @@ export const CocinaPage: React.FC = () => {
                 check_circle
               </span>
               <p className="font-headline text-2xl font-extrabold text-on-surface">Sin pedidos</p>
-              <p className="text-sm mt-1">Los nuevos ítems de la estación aparecerán aquí.</p>
+              <p className="text-sm mt-1">Los nuevos platos de la estación aparecerán aquí.</p>
             </div>
           )
         ) : (
@@ -731,7 +730,7 @@ export const CocinaPage: React.FC = () => {
                     <footer className="px-4 py-2 border-t border-surface-container-high text-xs font-semibold text-on-surface-variant flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[16px]">call_split</span>+
                       {grupo.itemsEnOtrasEstaciones}{' '}
-                      {grupo.itemsEnOtrasEstaciones === 1 ? 'ítem' : 'ítems'} en otras estaciones
+                      {grupo.itemsEnOtrasEstaciones === 1 ? 'plato' : 'platos'} en otras estaciones
                     </footer>
                   )}
                 </TarjetaSemaforo>

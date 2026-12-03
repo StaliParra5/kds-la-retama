@@ -150,9 +150,9 @@ async function esperar(page, fn, arg, ms = 4000) {
     check('Esc.6 el pase deja de mostrarlo sin recargar', salePase);
     await cocina.screenshot({ path: path.join(OUT, 'hu033_deshacer.png') });
 
-    // Configuración visible en Administración > Estaciones (sin pestaña nueva)
-    const admEst = await abrir('/admin/estaciones', admin);
-    check('La ventana se configura en Administración > Estaciones', await esperar(admEst, () => !!document.querySelector('[data-ventana-recall] #ventana-recall'), null, 5000));
+    // Configuración visible en Administración > Configuración
+    const admCfg = await abrir('/admin/configuracion', admin);
+    check('La ventana se configura en Administración > Configuración', await esperar(admCfg, () => !!document.querySelector('[data-ventana-recall] #ventana-recall'), null, 5000));
 
     check('Sin errores de JavaScript en las páginas', errors.length === 0, errors.join(' | '));
   } catch (e) {

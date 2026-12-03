@@ -170,7 +170,7 @@ public class PedidoService {
                     if (!mismosItems(existente, request)) {
                         throw new OperacionNoPermitidaException("El pedido " + numero + " de " + existente.getCanal().getNombre()
                                 + " ya fue recibido como " + existente.getCodigoCorrelativo()
-                                + " con otros ítems; el pedido original no se modificó.", CODIGO_PEDIDO_EXTERNO_CONFLICTO);
+                                + " con otros platos; el pedido original no se modificó.", CODIGO_PEDIDO_EXTERNO_CONFLICTO);
                     }
                     return new ResultadoEnvio(convertirADto(existente), false);
                 });

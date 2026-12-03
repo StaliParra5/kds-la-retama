@@ -93,6 +93,11 @@ class ReporteServiceTest {
         FilaPreparacion ceviche = d.platos().stream().filter(p -> p.plato().equals("Ceviche")).findFirst().orElseThrow();
         assertFalse(ceviche.superaEstandar());
         assertEquals("Plancha", d.estacionMasLenta().estacion());
+        assertNotNull(d.macro());
+        // (4*15 + 6*6 + 2*12) / 12 = 120 / 12 = 10.0; (4*10 + 6*5 + 2*10) / 12 = 90 / 12 = 7.5
+        assertEquals(10.0, d.macro().promedioReal());
+        assertEquals(7.5, d.macro().promedioObjetivo());
+        assertEquals(33.3, d.macro().desviacionPct());
     }
 
     @Test
@@ -139,7 +144,8 @@ class ReporteServiceTest {
 
     private static AnulacionFila anulacion(long id, String plato, String motivo, boolean merma) {
         return new AnulacionFila(id, "CMD-" + id, plato, 1, new BigDecimal("20.00"), motivo,
-                merma ? "EN_PREPARACION" : "RECIBIDO", merma, LocalDateTime.of(2026, 12, 1, 13, 0), "Ana Mozo");
+                merma ? "EN_PREPARACION" : "RECIBIDO", merma, LocalDateTime.of(2026, 12, 1, 13, 0), "Ana Mozo",
+                merma ? "Administrador Sistema" : null);
     }
 
     @Test
@@ -163,6 +169,9 @@ class ReporteServiceTest {
         assertEquals("Lomo saltado", top.plato());
         assertEquals(3, top.items());
         assertEquals(5, d.detalle().size());
+        // Verifica trazabilidad de autorización: "No requirió" sin merma y nombre del administrador con merma.
+        assertEquals("No requirió", d.detalle().get(0).autorizadoPor());
+        assertEquals("Administrador Sistema", d.detalle().get(2).autorizadoPor());
     }
 
     @Test
@@ -194,5 +203,22 @@ class ReporteServiceTest {
             assertEquals(80.0, hoja.getRow(1).getCell(5).getNumericCellValue());
             assertEquals(2, hoja.getPhysicalNumberOfRows());
         }
+
+        // Verifica que Excel de franjas omita las filas en 0 y Anulaciones incluya "Autorizado por" formalizado.
+        FranjasDto franjas = ReporteService.calcularFranjas(RANGO, null, List.of(
+                new FranjaFila(1, 26, "SALON", "Salón", 4)));
+        TablaReporte tablaFranjas = servicio.tabla(franjas);
+        assertEquals(1, tablaFranjas.filas().size());
+
+        AnulacionesDto anulaciones = ReporteService.calcularAnulaciones(RANGO, List.of(
+                anulacion(10, "Lomo saltado", "ERROR_DIGITACION", false),
+                anulacion(11, "Causa", "PLATO_CON_DEFECTO", true)));
+        TablaReporte tablaAnul = servicio.tabla(anulaciones);
+        assertTrue(tablaAnul.columnas().contains("Solicitado por"));
+        assertTrue(tablaAnul.columnas().contains("Autorizado por"));
+        assertEquals("Pendiente", tablaAnul.filas().get(0).get(6));
+        assertEquals("No requirió", tablaAnul.filas().get(0).get(8));
+        assertEquals("En preparación", tablaAnul.filas().get(1).get(6));
+        assertEquals("Administrador Sistema", tablaAnul.filas().get(1).get(8));
     }
 }
