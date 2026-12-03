@@ -57,13 +57,13 @@ public class AuthService {
         }
 
         String rolCodigo = usuario.getRol().getCodigo();
-        String token = tokenProvider.generateToken(usuario.getId(), usuario.getUsername(), rolCodigo);
+        String token = tokenProvider.generateToken(usuario.getId(), usuario.getUsername(), rolCodigo, null, usuario.getVersionSesion());
 
         return new AuthResponse(
                 token,
                 usuario.getId(),
                 usuario.getUsername(),
-                usuario.getNombre() + " " + usuario.getApellido(),
+                usuario.getNombreCompleto(),
                 rolCodigo,
                 null,
                 null
@@ -76,19 +76,28 @@ public class AuthService {
 
         // Optimización de rendimiento: Si el cliente envía username/código, lookup directo O(1)
         if (request.getUsername() != null && !request.getUsername().isBlank()) {
-            Usuario u = usuarioRepository.findByUsername(request.getUsername().trim())
+            Usuario u = usuarioRepository.findByUsernameIgnoreCase(request.getUsername().trim())
                     .orElseThrow(() -> new BadCredentialsException("PIN no reconocido o usuario inactivo"));
             if (Boolean.TRUE.equals(u.getActivo()) && u.getPinHash() != null && passwordEncoder.matches(request.getPin(), u.getPinHash())) {
                 usuarioEncontrado = u;
             }
         } else {
             // Escaneo táctil ágil: Buscar coincidencia entre usuarios operativos activos
-            List<Usuario> usuarios = usuarioRepository.findByActivoTrue();
-            for (Usuario u : usuarios) {
-                if (u.getPinHash() != null && passwordEncoder.matches(request.getPin(), u.getPinHash())) {
-                    usuarioEncontrado = u;
-                    break;
-                }
+            List<Usuario> coincidencias = usuarioRepository.findByActivoTrue().stream()
+                    .filter(u -> u.getPinHash() != null && passwordEncoder.matches(request.getPin(), u.getPinHash()))
+                    .toList();
+            // El admin nunca entra por PIN, así que no cuenta para decidir si el PIN es ambiguo
+            List<Usuario> operativos = coincidencias.stream()
+                    .filter(u -> !"ADMIN".equalsIgnoreCase(u.getRol().getCodigo()))
+                    .toList();
+            // Un PIN compartido no identifica a nadie: entrar como el primero sería suplantar al resto
+            if (operativos.size() > 1) {
+                throw new BadCredentialsException("Este PIN lo comparten varios usuarios. Pida al administrador un PIN propio.");
+            }
+            if (!operativos.isEmpty()) {
+                usuarioEncontrado = operativos.get(0);
+            } else if (!coincidencias.isEmpty()) {
+                usuarioEncontrado = coincidencias.get(0);
             }
         }
 
@@ -102,22 +111,25 @@ public class AuthService {
             throw new BadCredentialsException("El rol Administrador exige usuario y contraseña completos.");
         }
 
-        Long estacionId = request.getEstacionId();
+        // Estación vinculada a la terminal: solo se acepta si existe (viaja en el JWT, decisión D6)
+        Long estacionId = null;
         String estacionNombre = null;
-        if (estacionId != null) {
-            Estacion estacion = estacionRepository.findById(estacionId).orElse(null);
+        if (request.getEstacionId() != null) {
+            Estacion estacion = estacionRepository.findById(request.getEstacionId()).orElse(null);
             if (estacion != null) {
+                estacionId = estacion.getId();
                 estacionNombre = estacion.getNombre();
             }
         }
 
-        String token = tokenProvider.generateToken(usuarioEncontrado.getId(), usuarioEncontrado.getUsername(), rolCodigo);
+        String token = tokenProvider.generateToken(usuarioEncontrado.getId(), usuarioEncontrado.getUsername(), rolCodigo, estacionId,
+                usuarioEncontrado.getVersionSesion());
 
         return new AuthResponse(
                 token,
                 usuarioEncontrado.getId(),
                 usuarioEncontrado.getUsername(),
-                usuarioEncontrado.getNombre() + " " + usuarioEncontrado.getApellido(),
+                usuarioEncontrado.getNombreCompleto(),
                 rolCodigo,
                 estacionId,
                 estacionNombre
@@ -133,7 +145,7 @@ public class AuthService {
                 null,
                 usuario.getId(),
                 usuario.getUsername(),
-                usuario.getNombre() + " " + usuario.getApellido(),
+                usuario.getNombreCompleto(),
                 usuario.getRol().getCodigo(),
                 null,
                 null

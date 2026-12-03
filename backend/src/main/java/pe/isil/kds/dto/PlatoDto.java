@@ -1,6 +1,8 @@
 package pe.isil.kds.dto;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PlatoDto {
 
@@ -15,6 +17,8 @@ public class PlatoDto {
     private Integer tiempoEstandarMinutos;
     private Boolean disponible;
     private Boolean activo;
+    // HU008: modificadores predefinidos que el mozo puede elegir; vacío = solo cantidad
+    private List<String> modificadores = new ArrayList<>();
 
     public PlatoDto() {}
 
@@ -50,4 +54,7 @@ public class PlatoDto {
 
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+
+    public List<String> getModificadores() { return modificadores; }
+    public void setModificadores(List<String> modificadores) { this.modificadores = modificadores; }
 }

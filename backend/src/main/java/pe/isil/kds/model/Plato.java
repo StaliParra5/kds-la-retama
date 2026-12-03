@@ -3,6 +3,8 @@ package pe.isil.kds.model;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Entidad Plato: Representa un ítem del menú de La Retama.
@@ -10,6 +12,7 @@ import java.time.LocalDateTime;
  * Reglas de Negocio Estratégicas:
  * - tiempoEstandarMinutos es mandatorio (> 0) para permitir la secuenciación de disparos de cocina (HU003 / HU023).
  * - estacion es mandatoria para asegurar el enrutamiento automático sin intervención manual (HU004 / HU011).
+ * - modificadores es el catálogo de preparaciones predefinidas del plato (HU008); vacío significa que solo admite cantidad.
  */
 @Entity
 @Table(name = "platos")
@@ -45,6 +48,14 @@ public class Plato {
     @Column(nullable = false)
     private Boolean activo = true;
 
+    // Lista ordenada (@OrderColumn) para que el comandero siempre muestre los modificadores en el mismo orden.
+    // La carga es perezosa y por lotes (default_batch_fetch_size), así listar la carta no genera consultas N+1.
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "plato_modificadores", joinColumns = @JoinColumn(name = "plato_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "nombre", nullable = false, length = 60)
+    private List<String> modificadores = new ArrayList<>();
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -76,6 +87,9 @@ public class Plato {
 
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+
+    public List<String> getModificadores() { return modificadores; }
+    public void setModificadores(List<String> modificadores) { this.modificadores = modificadores; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

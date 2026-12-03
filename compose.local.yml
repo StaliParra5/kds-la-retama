@@ -1,8 +1,10 @@
-# Docker Compose para entorno local y de producción del Sistema KDS (La Retama Restaurante)
-# Arquitectura de microservicios contenerizada:
-# - db: PostgreSQL 16 con persistencia en volumen kds_pgdata y healthcheck nativo.
-# - backend: Spring Boot 3 (Java 21) conectado a PostgreSQL en red interna kds-network.
-# - frontend: SPA React 19 servida por Nginx Alpine con proxy inverso para /api y /ws.
+# Docker Compose para entorno local y E2E del Sistema KDS (La Retama Restaurante - Sprint 4)
+# Estrategia de diseño:
+# - Servicio 'db' en puerto 5433 (host) -> 5432 (interno) con zona horaria America/Lima y healthcheck nativo.
+# - Servicio 'backend' sin profiles para levantar el stack completo directamente con `up -d --build`
+#   sin requerir banderas adicionales, manteniendo compatibilidad con desarrollo híbrido si se detiene backend/frontend.
+# - Servicio 'frontend' tras Nginx Alpine exponiendo el puerto 5173 y actuando como proxy inverso
+#   para peticiones REST (/api/) y WebSockets STOMP nativos (/ws) hacia http://backend:8080 en la red Docker.
 services:
   db:
     image: postgres:16-alpine
@@ -12,9 +14,12 @@ services:
       POSTGRES_DB: kds_db
       POSTGRES_USER: kds_user
       POSTGRES_PASSWORD: kds_secret_pass
+      # Hora local del restaurante para CURRENT_TIMESTAMP y registros de la BD (HU022)
+      TZ: America/Lima
+      PGTZ: America/Lima
     ports:
-      # Mapeo a 5433 en el host para evitar colisión con PostgreSQL nativo en 5432,
-      # manteniendo el puerto estándar 5432 dentro de la red interna de contenedores
+      # Mapeo a 5433 en el host para evitar colisión con el PostgreSQL nativo en 5432,
+      # manteniendo 5432 dentro de la red interna de contenedores
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - kds_pgdata:/var/lib/postgresql/data
@@ -32,6 +37,7 @@ services:
       dockerfile: Dockerfile
     container_name: kds-backend
     restart: unless-stopped
+    # Sin profiles: asegura que `docker compose up` inicie todo el stack E2E de forma predecible
     depends_on:
       db:
         condition: service_healthy
@@ -43,6 +49,15 @@ services:
       SPRING_DATASOURCE_PASSWORD: kds_secret_pass
       JWT_SECRET: kds_secret_super_secure_key_for_jwt_tokens_2026_isil_la_retama
       SERVER_PORT: 8080
+      # Hora local del restaurante: todas las transiciones usan el reloj del servidor (HU022)
+      TZ: America/Lima
+      KDS_ZONA_HORARIA: America/Lima
+      # HU019: clave del punto de integración de pedidos externos. El valor por defecto es solo para el entorno local:
+      # en el restaurante se define con la variable de entorno KDS_INTEGRACION_API_KEY
+      KDS_INTEGRACION_API_KEY: ${KDS_INTEGRACION_API_KEY:-kds-integracion-local-2026}
+      # HU018: dirección con la que el servidor comprueba su salida a internet (responde vacío). Para simular la caída
+      # de internet en una prueba, se apunta a una dirección que no responde (ver README de scripts/e2e)
+      KDS_INTERNET_URL: ${KDS_INTERNET_URL:-http://connectivitycheck.gstatic.com/generate_204}
     networks:
       - kds-network
 
@@ -55,7 +70,7 @@ services:
     depends_on:
       - backend
     ports:
-      # Puerto 5173 en host para consistencia con el entorno de desarrollo y tablets
+      # Expone la SPA React en 5173 con Nginx haciendo proxy inverso de /api y WebSocket nativo /ws hacia backend:8080
       - "${FRONTEND_PORT:-5173}:80"
     networks:
       - kds-network

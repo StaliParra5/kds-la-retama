@@ -4,8 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { apiClient } from '../api/client';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
-import { TopAppBar } from '../components/common/TopAppBar';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Estacion } from '../types';
@@ -87,17 +86,13 @@ export const AdminEstacionesPage: React.FC = () => {
 
   const handleVincularTerminal = (est: Estacion) => {
     vincularEstacionTerminal(est.id, est.nombre);
-    showToast(
-      `Terminal KDS vinculada exitosamente a la estación: ${est.nombre} (HU004)`,
-      'success',
-    );
+    // Mensaje en lenguaje de cocina sin siglas ni códigos internos.
+    showToast(`Pantalla vinculada exitosamente a la estación: ${est.nombre}`, 'success');
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-6">
         {/* Cabecera de Página */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -105,7 +100,7 @@ export const AdminEstacionesPage: React.FC = () => {
               Configuración de Estaciones de Cocina
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Registro de Áreas de Producción y Vinculación Persistente de Terminales (HU004)
+              Registro de áreas de preparación y vinculación de pantallas en cocina
             </p>
           </div>
 
@@ -175,7 +170,7 @@ export const AdminEstacionesPage: React.FC = () => {
                         <span className="material-symbols-outlined text-[16px]">
                           desktop_windows
                         </span>
-                        <span>Esta terminal está vinculada a esta estación</span>
+                        <span>Esta pantalla está vinculada a esta estación</span>
                       </div>
                     )}
                   </div>
@@ -203,7 +198,7 @@ export const AdminEstacionesPage: React.FC = () => {
                       <span className="material-symbols-outlined text-[16px]">
                         {estaVinculada ? 'check_circle' : 'link'}
                       </span>
-                      <span>{estaVinculada ? 'Vinculada' : 'Vincular PC'}</span>
+                      <span>{estaVinculada ? 'Vinculada' : 'Vincular pantalla'}</span>
                     </button>
                   </div>
                 </div>
@@ -211,7 +206,7 @@ export const AdminEstacionesPage: React.FC = () => {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Modal para Crear / Editar Estación */}
       {modalOpen && (
@@ -299,8 +294,6 @@ export const AdminEstacionesPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      <LaRetamaWatermark />
-    </div>
+    </AdminLayout>
   );
 };

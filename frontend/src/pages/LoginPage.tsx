@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
 import { useAuth } from '../context/AuthContext';
+import { rutaInicio } from '../utils/rutas';
 
 export const LoginPage: React.FC = () => {
   const { loginAdmin, loginPin } = useAuth();
@@ -70,12 +71,8 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const sesion = await loginPin(pinValue);
-      // Enrutamiento basado en roles operativos (HU001 & HU002)
-      if (sesion.rol === 'ADMIN') {
-        navigate('/admin/platos');
-      } else {
-        navigate('/comandero');
-      }
+      // Enrutamiento basado en roles operativos (HU001 & HU002): cada rol entra a su puesto
+      navigate(rutaInicio(sesion.rol));
     } catch (err: any) {
       const msg =
         err.response?.data?.mensaje || 'PIN incorrecto o no autorizado para esta estación.';
@@ -95,8 +92,8 @@ export const LoginPage: React.FC = () => {
     setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      await loginAdmin(username.trim(), password);
-      navigate('/admin/platos');
+      const sesion = await loginAdmin(username.trim(), password);
+      navigate(rutaInicio(sesion.rol));
     } catch (err: any) {
       const msg = err.response?.data?.mensaje || 'Credenciales administrativas inválidas.';
       setErrorMsg(msg);
@@ -117,7 +114,7 @@ export const LoginPage: React.FC = () => {
           <div className="flex items-center gap-1.5 bg-surface-container-high/80 backdrop-blur-sm px-3 py-1 rounded-full border border-surface-container-highest">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
             <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-              Terminal KDS-01 • En línea
+              Cocina en línea
             </span>
           </div>
           <div className="flex items-center gap-1 text-on-surface-variant text-xs font-mono">
@@ -134,10 +131,10 @@ export const LoginPage: React.FC = () => {
               <span className="material-symbols-outlined text-[32px]">restaurant</span>
             </div>
             <h1 className="font-headline font-extrabold text-2xl tracking-tight text-on-surface">
-              La Retama <span className="text-primary">KDS</span>
+              La Retama
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Sistema de Cocina y Salón • Sprint 1
+              Gestión de Cocina y Salón
             </p>
           </div>
 
@@ -361,13 +358,21 @@ export const LoginPage: React.FC = () => {
           )}
 
           {/* Información de Ayuda Operativa de Guardia */}
-          <div className="mt-6 pt-4 border-t border-surface-container-high flex items-center justify-between text-[11px] text-on-surface-variant">
-            <span>
+          <div className="mt-6 pt-4 border-t border-surface-container-high space-y-1.5 text-[11px] text-on-surface-variant">
+            <div>
               Credenciales demo: <strong className="text-on-surface">admin / admin123</strong>
-            </span>
-            <span>
-              PIN Mozo: <strong className="text-on-surface">1234</strong>
-            </span>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <span>
+                PIN Mozo: <strong className="text-on-surface">1234</strong>
+              </span>
+              <span>
+                PIN Cocina: <strong className="text-on-surface">5678</strong>
+              </span>
+              <span>
+                PIN Despacho: <strong className="text-on-surface">9012</strong>
+              </span>
+            </div>
           </div>
         </div>
       </main>

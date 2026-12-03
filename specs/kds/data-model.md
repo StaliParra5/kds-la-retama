@@ -282,3 +282,73 @@ erDiagram
    - Para pedidos externos y delivery, los campos `cliente_nombre`, `cliente_telefono` y `cliente_direccion` se almacenan únicamente con fines de despacho operativo y se purgan tras el cierre del servicio o se anonimizan en reportes agregados.
 3. **Auditoría y Trazabilidad:**
    - La tabla `transiciones_estado` asegura trazabilidad inmutable de quién y cuándo modificó cada plato o comanda para cálculo de métricas de desempeño y tiempos reales en Sprint 4.
+
+---
+
+## 5. Contratos Analíticos y de Contraste (Sprint 5)
+
+> **Sin migraciones DDL nuevas:** Las consultas agregadas de macro KPIs y contraste se ejecutan directamente sobre las tablas existentes (`detalles_pedido`, `pedidos`, `transiciones_estado`, `platos`, `estaciones`, `canales_venta`, `mermas`) en zona horaria `America/Lima`, aprovechando los índices creados hasta `V28`.
+
+### 5.1 Dimensiones de Contraste (`DimensionContraste`)
+- **`DIA_SEMANA`**: Agrupación de lunes (1) a domingo (7) vía `EXTRACT(ISODOW FROM ...)`.
+- **`TURNO`**: Franjas operativas del servicio:
+  - `Mañana` (`06:00–11:59`)
+  - `Almuerzo` (`12:00–15:59`)
+  - `Tarde` (`16:00–18:59`)
+  - `Noche` (`19:00–23:59`)
+- **`CANAL`**: Contraste por `canales_venta` (`Salón`, `Para Llevar`, `Delivery propio`, `Rappi`, etc.).
+- **`EVOLUCION_DIARIA`**: Serie cronológica por fecha (`YYYY-MM-DD`) dentro del rango `[desde, hasta]`.
+- **`RESPONSABLE`**: Exclusivo de `anulaciones` (agrupación por solicitante y autorizador).
+
+### 5.2 Contratos REST de Reportes Ampliados (`/api/v1/reportes`)
+
+#### Ampliación retrocompatible de reportes base
+- `GET /api/v1/reportes/preparacion?desde=&hasta=&estacionId=`
+  - Conserva todos los campos vigentes y añade `macro`:
+    - `{ "cumplimientoPct": 78.4, "promedioRealMin": 14.2, "promedioEstandarMin": 12.0, "totalPlatos": 145, "turnoCritico": "Almuerzo (16.4 min)", "diaCritico": "Sábado (+24.1 %)" }`
+  - Orden predeterminado en `platos[]`: por `desviacionPct DESC`, luego `items DESC`.
+- Mismo bloque `macro` opcional en `despacho-canal`, `franjas` y `anulaciones` (sin romper consumidores previos).
+
+#### Nuevo Endpoint de Contraste Interactivo
+- **`GET /api/v1/reportes/{tipo}/contraste`**
+  - **Path `tipo`:** `preparacion` | `despacho-canal` | `franjas` | `anulaciones`
+  - **Query Params:**
+    - `desde`, `hasta` (`AAAA-MM-DD`, defecto últimos 7 días)
+    - `dimension` (`DIA_SEMANA` | `TURNO` | `CANAL` | `EVOLUCION_DIARIA` | `RESPONSABLE`)
+    - `ids` (opcional, lista separada por comas de IDs/códigos seleccionados en tabla: e.g. `ids=3,7` en preparación, `ids=SALON,RAPPI` en despacho, `ids=26,27` en franjas, `ids=PLATO_CON_DEFECTO` en anulaciones; si se omite, contrasta el total filtrado frente al objetivo)
+    - `estacionId` (opcional en `preparacion`), `dia` (opcional en `franjas`)
+  - **Response (`ContrasteReporteDto`):**
+    ```json
+    {
+      "tipo": "preparacion",
+      "dimension": "DIA_SEMANA",
+      "etiquetaDimension": "Día de la semana",
+      "etiquetaSeleccion": "Lomo Saltado, Arroz con Mariscos (2)",
+      "etiquetaReferencia": "Resto de cocina",
+      "unidad": "min",
+      "resumenEspecial": {
+        "picoEtiqueta": "Sábado",
+        "picoValor": 16.8,
+        "valleEtiqueta": "Martes",
+        "valleValor": 11.4,
+        "brechaValor": 5.4,
+        "hallazgoPrincipal": "En Sábado la selección tarda +4.8 min sobre el estándar (+40.0 %)."
+      },
+      "series": [
+        {
+          "clave": "1",
+          "etiqueta": "Lunes",
+          "valorSeleccion": 12.6,
+          "valorReferencia": 11.8,
+          "valorObjetivo": 12.0,
+          "volumenSeleccion": 8,
+          "volumenReferencia": 24,
+          "cumplimientoSeleccionPct": 75.0
+        }
+      ]
+    }
+    ```
+
+#### Exportación Excel con Contraste
+- `GET /api/v1/reportes/{tipo}/exportar?...&dimension=&ids=`
+  - Si `dimension` está presente, `ExcelReporteWriter` genera un libro `.xlsx` con dos hojas: la tabla principal formal + la hoja `"Contraste"` con la serie comparativa activa.

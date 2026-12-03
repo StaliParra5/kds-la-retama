@@ -8,10 +8,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { apiClient } from '../api/client';
-import { LaRetamaWatermark } from '../components/common/LaRetamaWatermark';
-import { TopAppBar } from '../components/common/TopAppBar';
+import { AdminLayout } from '../components/common/AdminLayout';
 import { useToast } from '../context/ToastContext';
 import type { CategoriaPlato, Estacion, Plato } from '../types';
+
+const PLATOS_POR_PAGINA = 10;
+// HU008: límites alineados con GuardarPlatoRequest en el backend
+const MODIFICADOR_MAX_CARACTERES = 60;
+const MODIFICADORES_MAX_POR_PLATO = 20;
+
+// Primera, última y las vecinas de la actual; los saltos se marcan con null ("…")
+function paginasVisibles(actual: number, total: number): (number | null)[] {
+  const paginas: (number | null)[] = [];
+  for (let n = 1; n <= total; n++) {
+    if (n === 1 || n === total || Math.abs(n - actual) <= 1) {
+      paginas.push(n);
+    } else if (paginas[paginas.length - 1] !== null) {
+      paginas.push(null);
+    }
+  }
+  return paginas;
+}
 
 export const AdminProductosPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -31,6 +48,9 @@ export const AdminProductosPage: React.FC = () => {
   const [estacionId, setEstacionId] = useState<number | ''>('');
   const [precio, setPrecio] = useState<string>('28.00');
   const [tiempoEstandar, setTiempoEstandar] = useState<string>('12');
+  // HU008: modificadores predefinidos del plato que el mozo podrá elegir en el comandero
+  const [modificadores, setModificadores] = useState<string[]>([]);
+  const [nuevoModificador, setNuevoModificador] = useState<string>('');
   const [errorForm, setErrorForm] = useState<string | null>(null);
 
   // Queries de datos
@@ -107,6 +127,16 @@ export const AdminProductosPage: React.FC = () => {
     });
   }, [platos, filtroEstacion, filtroCategoria, busqueda]);
 
+  // Paginación del listado filtrado: al cambiar un filtro se vuelve a la primera página
+  const claveFiltros = `${filtroEstacion}|${filtroCategoria}|${busqueda.trim()}`;
+  const [paginaEstado, setPaginaEstado] = useState({ clave: '', numero: 1 });
+  const totalPaginas = Math.max(1, Math.ceil(platosFiltrados.length / PLATOS_POR_PAGINA));
+  const pagina =
+    paginaEstado.clave === claveFiltros ? Math.min(paginaEstado.numero, totalPaginas) : 1;
+  const irAPagina = (numero: number) => setPaginaEstado({ clave: claveFiltros, numero });
+  const desde = (pagina - 1) * PLATOS_POR_PAGINA;
+  const platosPagina = platosFiltrados.slice(desde, desde + PLATOS_POR_PAGINA);
+
   const handleAbrirNuevo = () => {
     setPlatoEditando(null);
     setNombre('');
@@ -115,6 +145,8 @@ export const AdminProductosPage: React.FC = () => {
     setEstacionId(estaciones[0]?.id || '');
     setPrecio('28.00');
     setTiempoEstandar('12');
+    setModificadores([]);
+    setNuevoModificador('');
     setErrorForm(null);
     setModalOpen(true);
   };
@@ -127,6 +159,8 @@ export const AdminProductosPage: React.FC = () => {
     setEstacionId(plato.estacionId);
     setPrecio(String(plato.precio));
     setTiempoEstandar(String(plato.tiempoEstandarMinutos));
+    setModificadores(plato.modificadores ?? []);
+    setNuevoModificador('');
     setErrorForm(null);
     setModalOpen(true);
   };
@@ -135,6 +169,31 @@ export const AdminProductosPage: React.FC = () => {
     setModalOpen(false);
     setPlatoEditando(null);
     setErrorForm(null);
+  };
+
+  // HU008: agrega un modificador a la lista del plato validando largo, comas y repetidos (sin distinguir mayúsculas)
+  const handleAgregarModificador = () => {
+    const nombreMod = nuevoModificador.trim();
+    if (!nombreMod) return;
+    if (nombreMod.length > MODIFICADOR_MAX_CARACTERES) {
+      setErrorForm(`Cada modificador admite como máximo ${MODIFICADOR_MAX_CARACTERES} caracteres.`);
+      return;
+    }
+    if (nombreMod.includes(',')) {
+      setErrorForm('El modificador no puede contener comas.');
+      return;
+    }
+    if (modificadores.some((m) => m.toLowerCase() === nombreMod.toLowerCase())) {
+      setErrorForm(`El modificador "${nombreMod}" ya está en la lista.`);
+      return;
+    }
+    if (modificadores.length >= MODIFICADORES_MAX_POR_PLATO) {
+      setErrorForm(`Un plato admite como máximo ${MODIFICADORES_MAX_POR_PLATO} modificadores.`);
+      return;
+    }
+    setErrorForm(null);
+    setModificadores((prev) => [...prev, nombreMod]);
+    setNuevoModificador('');
   };
 
   const handleGuardarSubmit = (e: React.FormEvent) => {
@@ -150,11 +209,11 @@ export const AdminProductosPage: React.FC = () => {
     }
     const tiempoNum = Number.parseInt(tiempoEstandar, 10);
     if (Number.isNaN(tiempoNum) || tiempoNum <= 0) {
-      setErrorForm('El tiempo estándar debe ser mayor a 0 minutos (HU023).');
+      setErrorForm('El tiempo de preparación debe ser mayor a 0 minutos.');
       return;
     }
     if (!estacionId) {
-      setErrorForm('Debe asignar una estación de cocina obligatoria (HU003).');
+      setErrorForm('Debe asignar una estación de cocina obligatoria.');
       return;
     }
     if (!categoriaId) {
@@ -170,14 +229,13 @@ export const AdminProductosPage: React.FC = () => {
       precio: precioNum,
       tiempoEstandarMinutos: tiempoNum,
       disponible: platoEditando ? platoEditando.disponible : true,
+      modificadores,
     });
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background font-sans text-on-surface">
-      <TopAppBar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 flex flex-col gap-6">
+    <AdminLayout anchoMaximo="max-w-7xl">
+      <div className="flex flex-col gap-6">
         {/* Cabecera y Resumen de Telemetría (Design System Stitch) */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -185,7 +243,7 @@ export const AdminProductosPage: React.FC = () => {
               Catálogo de Platos y Rutas de Menú
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">
-              Configuración de Platos, Estaciones de Cocina y Tiempos Estándar SLA (HU003 & HU023)
+              Configuración de platos, estaciones de cocina y tiempos estándar de preparación
             </p>
           </div>
 
@@ -219,7 +277,7 @@ export const AdminProductosPage: React.FC = () => {
           <div className="bg-surface-container-lowest border border-surface-container-high rounded-xl p-4 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                Tiempo SLA Promedio
+                Tiempo de preparación promedio
               </span>
               <span className="material-symbols-outlined text-tertiary text-[20px]">schedule</span>
             </div>
@@ -360,14 +418,14 @@ export const AdminProductosPage: React.FC = () => {
                     <th className="py-3 px-4">Plato</th>
                     <th className="py-3 px-4">Categoría</th>
                     <th className="py-3 px-4">Estación Cocina</th>
-                    <th className="py-3 px-4 text-center">Tiempo SLA</th>
+                    <th className="py-3 px-4 text-center">Preparación</th>
                     <th className="py-3 px-4 text-right">Precio</th>
                     <th className="py-3 px-4 text-center">Disponibilidad</th>
                     <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-container-high">
-                  {platosFiltrados.map((plato) => (
+                  {platosPagina.map((plato) => (
                     <tr
                       key={plato.id}
                       className="hover:bg-surface-container-low/50 transition-colors"
@@ -430,15 +488,63 @@ export const AdminProductosPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-surface-container-high text-xs">
+                <span className="text-on-surface-variant font-medium" data-paginacion-resumen>
+                  Mostrando {desde + 1}–{desde + platosPagina.length} de {platosFiltrados.length}{' '}
+                  platos
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => irAPagina(pagina - 1)}
+                    disabled={pagina === 1}
+                    aria-label="Página anterior"
+                    className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+                  </button>
+                  {paginasVisibles(pagina, totalPaginas).map((n, i) =>
+                    n === null ? (
+                      <span key={`salto-${i}`} className="px-1 text-on-surface-variant">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={n}
+                        type="button"
+                        data-pagina={n}
+                        onClick={() => irAPagina(n)}
+                        aria-current={n === pagina ? 'page' : undefined}
+                        className={`min-w-8 px-2 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
+                          n === pagina
+                            ? 'bg-primary text-on-primary'
+                            : 'text-on-surface-variant hover:bg-surface-container'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => irAPagina(pagina + 1)}
+                    disabled={pagina === totalPaginas}
+                    aria-label="Página siguiente"
+                    className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {/* Modal / Slide-over para Nuevo / Editar Plato (HU003 & HU023) */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-xs">
-          <div className="bg-surface-container-lowest w-full max-w-lg rounded-2xl shadow-2xl border border-surface-container-high overflow-hidden animate-in fade-in zoom-in-95">
+          <div className="bg-surface-container-lowest w-full max-w-lg rounded-2xl shadow-2xl border border-surface-container-high max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95">
             <div className="bg-surface-container-low px-6 py-4 border-b border-surface-container-high flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary text-[22px]">
@@ -513,7 +619,7 @@ export const AdminProductosPage: React.FC = () => {
                     htmlFor="plato-estacion"
                     className="block text-xs font-bold text-on-surface uppercase mb-1"
                   >
-                    Estación Cocina * (HU003)
+                    Estación Cocina *
                   </label>
                   <select
                     id="plato-estacion"
@@ -559,7 +665,7 @@ export const AdminProductosPage: React.FC = () => {
                     htmlFor="plato-tiempo-sla"
                     className="block text-xs font-bold text-on-surface uppercase mb-1"
                   >
-                    Tiempo SLA Minutos * (HU023)
+                    Tiempo de preparación (min) *
                   </label>
                   <input
                     id="plato-tiempo-sla"
@@ -592,6 +698,66 @@ export const AdminProductosPage: React.FC = () => {
                 />
               </div>
 
+              {/* Modificadores predefinidos del plato (HU008): sin ellos el mozo solo indica la cantidad */}
+              <div>
+                <label
+                  htmlFor="plato-modificador-nuevo"
+                  className="block text-xs font-bold text-on-surface uppercase mb-1"
+                >
+                  Modificadores
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="plato-modificador-nuevo"
+                    type="text"
+                    value={nuevoModificador}
+                    maxLength={MODIFICADOR_MAX_CARACTERES}
+                    onChange={(e) => setNuevoModificador(e.target.value)}
+                    onKeyDown={(e) => {
+                      // Enter agrega el modificador sin enviar el formulario del plato
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAgregarModificador();
+                      }
+                    }}
+                    placeholder="Ej. Sin cebolla, Término medio..."
+                    className="flex-1 bg-surface-container-low text-xs font-medium px-3 py-2.5 rounded-lg border border-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                  <button
+                    type="button"
+                    data-agregar-modificador
+                    onClick={handleAgregarModificador}
+                    className="px-3 py-2 rounded-lg bg-surface-container-high hover:bg-primary hover:text-on-primary text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    Agregar
+                  </button>
+                </div>
+                {modificadores.length === 0 ? (
+                  <p className="text-[11px] text-on-surface-variant mt-1.5">
+                    Sin modificadores: en el comandero este plato solo admite cantidad.
+                  </p>
+                ) : (
+                  <ul className="flex flex-wrap gap-1.5 mt-2" data-lista-modificadores>
+                    {modificadores.map((mod) => (
+                      <li
+                        key={mod}
+                        className="flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[11px] font-bold"
+                      >
+                        {mod}
+                        <button
+                          type="button"
+                          aria-label={`Quitar modificador ${mod}`}
+                          onClick={() => setModificadores((prev) => prev.filter((m) => m !== mod))}
+                          className="flex items-center justify-center w-4 h-4 rounded-full hover:bg-primary/20 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[13px]">close</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
               {/* Botones de Acción */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-surface-container-high">
                 <button
@@ -613,8 +779,6 @@ export const AdminProductosPage: React.FC = () => {
           </div>
         </div>
       )}
-
-      <LaRetamaWatermark />
-    </div>
+    </AdminLayout>
   );
 };

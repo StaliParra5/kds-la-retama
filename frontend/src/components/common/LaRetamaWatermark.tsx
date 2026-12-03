@@ -9,7 +9,8 @@ export const LaRetamaWatermark: React.FC = () => {
         LR
       </div>
       <div className="text-[11px] font-medium leading-none">
-        <span className="font-semibold text-on-surface">La Retama</span> — KDS v2.4
+        {/* Marca institucional sin siglas técnicas visibles al personal */}
+        <span className="font-semibold text-on-surface">La Retama</span> — Cocina y Salón
       </div>
     </div>
   );

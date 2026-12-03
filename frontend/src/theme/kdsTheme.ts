@@ -15,6 +15,17 @@ export const kdsThemeTokens = {
     error: '#ba1a1a',
     errorContainer: '#ffdad6',
   },
+  // Paleta de los gráficos de reportes (Recharts no lee las clases de Tailwind): reutiliza los tokens
+  // del sistema para que el semáforo conserve su significado (verde cumple, ámbar advierte, rojo falla)
+  chart: {
+    serie: '#004ac6',
+    serieSecundaria: '#2563eb',
+    cumple: '#006c49',
+    advertencia: '#784b00',
+    incumple: '#ba1a1a',
+    rejilla: '#c3c6d7',
+    texto: '#434655',
+  },
   typography: {
     fontHeadline: 'Plus Jakarta Sans, sans-serif',
     fontBody: 'Inter, sans-serif',

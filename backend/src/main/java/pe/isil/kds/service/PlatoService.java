@@ -1,5 +1,6 @@
 package pe.isil.kds.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.isil.kds.dto.GuardarPlatoRequest;
@@ -11,6 +12,7 @@ import pe.isil.kds.repository.CategoriaPlatoRepository;
 import pe.isil.kds.repository.EstacionRepository;
 import pe.isil.kds.repository.PlatoRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,6 +22,11 @@ import java.util.stream.Collectors;
  * Reglas de Negocio Implementadas:
  * - tiempoEstandarMinutos > 0 y estacion obligatoria en cada plato para permitir la secuenciación de cocina.
  * - Búsqueda textual insensible a mayúsculas optimizada para responder en menos de 500 ms (requisito < 3 s).
+ * - Agotado no es dado de baja: el plato sigue en el catálogo marcado como agotado (HU030 Escenario 5).
+ * - Cada plato tiene su catálogo de modificadores predefinidos (HU008): sin espacios sobrantes, sin comas
+ *   (se guardan unidos por coma en el ítem) y sin repetidos; null en la edición los deja como están.
+ * - Todo cambio de la carta se avisa por /topic/platos tras el commit para que el comandero la recargue
+ *   en menos de 5 segundos (HU030 Escenarios 1 y 2).
  */
 @Service
 public class PlatoService {
@@ -27,14 +34,17 @@ public class PlatoService {
     private final PlatoRepository platoRepository;
     private final CategoriaPlatoRepository categoriaRepository;
     private final EstacionRepository estacionRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PlatoService(
             PlatoRepository platoRepository,
             CategoriaPlatoRepository categoriaRepository,
-            EstacionRepository estacionRepository) {
+            EstacionRepository estacionRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.platoRepository = platoRepository;
         this.categoriaRepository = categoriaRepository;
         this.estacionRepository = estacionRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -80,8 +90,10 @@ public class PlatoService {
         plato.setTiempoEstandarMinutos(request.getTiempoEstandarMinutos());
         plato.setDisponible(request.getDisponible() != null ? request.getDisponible() : true);
         plato.setActivo(true);
+        aplicarModificadores(plato, request.getModificadores());
 
         Plato guardado = platoRepository.save(plato);
+        avisarCambio(guardado);
         return convertirADto(guardado);
     }
 
@@ -107,8 +119,10 @@ public class PlatoService {
         if (request.getDisponible() != null) {
             plato.setDisponible(request.getDisponible());
         }
+        aplicarModificadores(plato, request.getModificadores());
 
         Plato actualizado = platoRepository.save(plato);
+        avisarCambio(actualizado);
         return convertirADto(actualizado);
     }
 
@@ -117,12 +131,47 @@ public class PlatoService {
         Plato plato = platoRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Plato no encontrado con ID: " + id));
         plato.setDisponible(disponible);
-        return convertirADto(platoRepository.save(plato));
+        Plato guardado = platoRepository.save(plato);
+        avisarCambio(guardado);
+        return convertirADto(guardado);
+    }
+
+    private void avisarCambio(Plato plato) {
+        eventPublisher.publishEvent(new NotificadorKds.PlatoKdsEvent(
+                plato.getId(), plato.getNombre(), Boolean.TRUE.equals(plato.getDisponible())));
     }
 
     @Transactional(readOnly = true)
     public List<CategoriaPlato> listarCategorias() {
         return categoriaRepository.findByActivoTrueOrderByOrdenVisualAsc();
+    }
+
+    // Valida y reemplaza el catálogo de modificadores conservando la misma colección gestionada por Hibernate,
+    // de modo que solo se reescriban las filas que cambian. Los quitados no afectan pedidos ya enviados:
+    // cada ítem guarda el texto que pidió el mozo.
+    private void aplicarModificadores(Plato plato, List<String> solicitados) {
+        if (solicitados == null) {
+            return;
+        }
+        List<String> limpios = new ArrayList<>();
+        for (String solicitado : solicitados) {
+            String nombre = solicitado == null ? "" : solicitado.trim();
+            if (nombre.isEmpty()) {
+                throw new IllegalArgumentException("Los modificadores no pueden estar vacíos.");
+            }
+            if (nombre.length() > 60) {
+                throw new IllegalArgumentException("El modificador '" + nombre + "' supera los 60 caracteres.");
+            }
+            if (nombre.contains(",")) {
+                throw new IllegalArgumentException("El modificador '" + nombre + "' no puede contener comas.");
+            }
+            if (limpios.stream().anyMatch(existente -> existente.equalsIgnoreCase(nombre))) {
+                throw new IllegalArgumentException("El modificador '" + nombre + "' está repetido.");
+            }
+            limpios.add(nombre);
+        }
+        plato.getModificadores().clear();
+        plato.getModificadores().addAll(limpios);
     }
 
     private void validarCamposObligatorios(GuardarPlatoRequest request) {
@@ -147,6 +196,8 @@ public class PlatoService {
         dto.setTiempoEstandarMinutos(plato.getTiempoEstandarMinutos());
         dto.setDisponible(plato.getDisponible());
         dto.setActivo(plato.getActivo());
+        // Copia para no exponer la colección gestionada por Hibernate fuera de la transacción
+        dto.setModificadores(new ArrayList<>(plato.getModificadores()));
         return dto;
     }
 }

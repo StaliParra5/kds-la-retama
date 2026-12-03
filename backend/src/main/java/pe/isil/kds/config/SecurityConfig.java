@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import pe.isil.kds.security.IntegracionApiKeyFilter;
 import pe.isil.kds.security.JwtAuthenticationFilter;
 
 import java.util.Arrays;
@@ -36,12 +37,15 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final IntegracionApiKeyFilter integracionApiKeyFilter;
 
     @Value("${kds.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080}")
     private String allowedOrigins;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          IntegracionApiKeyFilter integracionApiKeyFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.integracionApiKeyFilter = integracionApiKeyFilter;
     }
 
     @Bean
@@ -76,11 +80,15 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api/v1/docs/**").permitAll()
                 // Recursos estáticos y rutas SPA del frontend React servidos por Spring Boot
                 .requestMatchers("/", "/index.html", "/assets/**", "/vite.svg", "/*.ico", "/*.png", "/*.css", "/*.js").permitAll()
-                .requestMatchers("/login", "/comandero", "/admin", "/admin/**", "/cocina", "/cocina/**").permitAll()
+                .requestMatchers("/login", "/comandero", "/admin", "/admin/**", "/cocina", "/cocina/**", "/pase", "/pase/**").permitAll()
+                // HU019: el punto de integración de pedidos externos solo admite la clave de integración (X-Api-Key)
+                .requestMatchers("/api/v1/integracion/**").hasRole(IntegracionApiKeyFilter.ROL)
                 // Cualquier endpoint de API o recurso privado exige autenticación con JWT
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            // Se registra después del JWT: en la ruta de integración la clave decide siempre la identidad
+            .addFilterBefore(integracionApiKeyFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

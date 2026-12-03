@@ -68,18 +68,16 @@ El sistema fue diseñado bajo una arquitectura cliente-servidor orientada a oper
 - Node.js 20+ y `pnpm` (no usar `npm`).
 - Java 21 LTS (opcional si se ejecuta con Docker).
 
-### 1. Iniciar el Stack Completo con Docker (DB + Backend + Frontend)
+### 1. Iniciar la Base de Datos y Backend con Docker
 ```bash
-# Levantar PostgreSQL 16, Spring Boot 3 y Nginx Frontend en contenedores
+# Levantar PostgreSQL 16 y el contenedor de Spring Boot
 docker compose -f compose.local.yml up -d --build
 ```
-- **Frontend SPA (Nginx en Docker):** [http://localhost:5173/](http://localhost:5173/) (con proxy inverso automático a `/api` y `/ws`).
-- **Backend Spring Boot 3:** [http://localhost:8080/](http://localhost:8080/)
+- **Backend y SPA de Producción:** [http://localhost:8080/](http://localhost:8080/)
 - **Documentación Swagger / OpenAPI:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
-- **PostgreSQL 16:** `localhost:5433` (Usuario: `kds_user`, Password: `kds_secret_pass`, BD: `kds_db`).
+- **PostgreSQL:** `localhost:5433` (Usuario: `kds_user`, Password: `kds_secret_pass`, BD: `kds_db`).
 
-### 2. Iniciar el Frontend en Modo Desarrollo Local (Opcional con Hot-Reload)
-Si deseas modificar el código del frontend con HMR inmediato en lugar de ejecutar la imagen Nginx:
+### 2. Iniciar el Frontend en Modo Desarrollo (Hot-Reload)
 ```bash
 cd frontend
 pnpm install
@@ -93,10 +91,12 @@ pnpm dev
 
 | Rol | Método de Acceso | Identificador / PIN | Contraseña | Destino Inicial |
 |---|---|---|---|---|
-| **Administrador** | Credenciales | `admin` | `admin123` | `/admin/productos` |
+| **Administrador** | Credenciales | `admin` | `admin123` | `/admin/platos` |
 | **Mozo (Sala)** | PIN Táctil | PIN: `1234` | - | `/comandero` |
-| **Cocinero** | PIN Táctil | PIN: `1234` | - | `/admin/estaciones` |
-| **Expedidor** | Credenciales | `expedidor1` | `1234` | `/admin/estaciones` |
+| **Cocinero** | PIN Táctil | PIN: `5678` | - | `/cocina` (estación vinculada a la PC en Admin › Estaciones) |
+| **Expedidor** | PIN Táctil o Credenciales | PIN: `9012` · `expedidor1` | `1234` | `/pase` |
+
+Cada usuario operativo tiene un PIN propio (migración V9): el ingreso solo con PIN rechaza un PIN compartido por varios usuarios.
 
 ---
 

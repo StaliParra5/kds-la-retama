@@ -12,6 +12,11 @@ public class PedidoResponse {
     private Long canalId;
     private String canalCodigo;
     private String canalNombre;
+    private Integer canalSlaMinutos;
+    // Acuse de recibo: hora en que el servidor registró el envío a cocina (HU009 Esc. 1)
+    private java.time.LocalDateTime fechaEnvioCocina;
+    // HU027: hora en que se despachó el pedido completo; null mientras siga activo
+    private java.time.LocalDateTime fechaDespacho;
     private Long mesaId;
     private String mesaNumero;
     private String usuarioNombre;
@@ -20,6 +25,8 @@ public class PedidoResponse {
     private String estado;
     private BigDecimal total;
     private String observaciones;
+    // HU019/HU020: número de orden del pedido en su canal de origen (Rappi, etc.)
+    private String numeroOrdenExterno;
     private LocalDateTime createdAt;
     private List<DetalleItemResponse> items = new ArrayList<>();
 
@@ -40,6 +47,14 @@ public class PedidoResponse {
     public String getCanalNombre() { return canalNombre; }
     public void setCanalNombre(String canalNombre) { this.canalNombre = canalNombre; }
 
+    public java.time.LocalDateTime getFechaDespacho() { return fechaDespacho; }
+    public void setFechaDespacho(java.time.LocalDateTime fechaDespacho) { this.fechaDespacho = fechaDespacho; }
+    public java.time.LocalDateTime getFechaEnvioCocina() { return fechaEnvioCocina; }
+    public void setFechaEnvioCocina(java.time.LocalDateTime fechaEnvioCocina) { this.fechaEnvioCocina = fechaEnvioCocina; }
+
+    public Integer getCanalSlaMinutos() { return canalSlaMinutos; }
+    public void setCanalSlaMinutos(Integer canalSlaMinutos) { this.canalSlaMinutos = canalSlaMinutos; }
+
     public Long getMesaId() { return mesaId; }
     public void setMesaId(Long mesaId) { this.mesaId = mesaId; }
 
@@ -48,6 +63,9 @@ public class PedidoResponse {
 
     public String getUsuarioNombre() { return usuarioNombre; }
     public void setUsuarioNombre(String usuarioNombre) { this.usuarioNombre = usuarioNombre; }
+
+    public String getNumeroOrdenExterno() { return numeroOrdenExterno; }
+    public void setNumeroOrdenExterno(String numeroOrdenExterno) { this.numeroOrdenExterno = numeroOrdenExterno; }
 
     public String getClienteNombre() { return clienteNombre; }
     public void setClienteNombre(String clienteNombre) { this.clienteNombre = clienteNombre; }
@@ -82,6 +100,8 @@ public class PedidoResponse {
         private String modificadores;
         private Integer tiempoEstandarMinutos;
         private String estadoItem;
+        // HU024: hora en que el ítem debe empezar a cocinarse para terminar junto con el pedido
+        private java.time.LocalDateTime horaDisparo;
 
         public DetalleItemResponse() {}
 
@@ -117,5 +137,8 @@ public class PedidoResponse {
 
         public String getEstadoItem() { return estadoItem; }
         public void setEstadoItem(String estadoItem) { this.estadoItem = estadoItem; }
+
+        public java.time.LocalDateTime getHoraDisparo() { return horaDisparo; }
+        public void setHoraDisparo(java.time.LocalDateTime horaDisparo) { this.horaDisparo = horaDisparo; }
     }
 }
